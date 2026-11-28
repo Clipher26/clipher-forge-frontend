@@ -18,6 +18,7 @@ interface AssetModalProps {
 const TRANSACTION_LABELS: Record<string, string> = {
   vip_daily_earning: 'Daily VIP Earning',
   vip_purchase: 'VIP Purchase',
+  vip_expiration_release: 'VIP Principal Released',
   deposit: 'Deposit',
   deposit_request: 'Deposit Request',
   withdrawal: 'Withdrawal',

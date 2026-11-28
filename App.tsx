@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from './api';
 import { getSupabase } from './supabase';
-import { TickerData, User, TransactionRecord, TradeRecord, SignalRecord } from './types';
+import { TickerData, User, TransactionRecord, TradeRecord, TradeSubmissionResult, SignalRecord } from './types';
 import PrivacyPolicy from './components/PrivacyPolicy';
 import RefundPolicy from './components/RefundPolicy';
 import SignUpPage from './components/SignUpPage';
@@ -202,18 +202,21 @@ const App: React.FC = () => {
     } catch {}
   };
 
-  const handlePlaceTrade = async (symbol: string, direction: 'CALL' | 'PUT', amount: number, _entryPriceStr: string, yieldRate: number, periodLabel: string, signalId?: string) => {
+  const handlePlaceTrade = async (symbol: string, direction: 'CALL' | 'PUT', amount: number, _entryPriceStr: string, yieldRate: number, periodLabel: string, signalId?: string): Promise<TradeSubmissionResult | undefined> => {
     if (!user) { setCurrentView('login'); return; }
     try {
       const response = await api.post('/api/order', { symbol, direction, amount, period: periodLabel, signalId });
       if (response.data.success) {
         try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {}
         await loadTradesAndTransactions();
-        const delayMs = parseInt(periodLabel.split(' ')[0]) * 1000;
+        const period = String(response.data.period || periodLabel);
+        const settlesAt = String(response.data.settlesAt || new Date(Date.now() + (parseInt(periodLabel.split(' ')[0], 10) || 60) * 1000).toISOString());
+        const delayMs = Math.max(0, new Date(settlesAt).getTime() - Date.now()) + 1500;
         setTimeout(async () => {
           try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {}
           await loadTradesAndTransactions();
-        }, delayMs + 1500);
+        }, delayMs);
+        return { orderId: String(response.data.orderId), period, settlesAt };
       }
     } catch (error: any) { alert(error?.response?.data?.message || 'Trade failed'); }
   };
@@ -373,7 +376,7 @@ const App: React.FC = () => {
       {currentView === 'team' && <TeamView onBack={() => setCurrentView('home')} />}
       {currentView === 'mine' && <ProfileModal isOpen={true} onClose={() => setCurrentView('home')} user={user} onSignOut={handleLogout} onNavigate={handleProfileNavigation} referCode={user?.invitationCode || ''} />}
       {currentView === 'assets' && user && <AssetModal isOpen={true} onClose={() => setCurrentView('home')} user={user} transactions={transactions} trades={tradeRecords} onRecharge={() => setIsRechargeModalOpen(true)} onWithdraw={() => setIsWithdrawalModalOpen(true)} onInvite={() => setIsReferModalOpen(true)} onSalary={() => setIsSalaryModalOpen(true)} />}
-      {currentView === 'trade' && <TradeView symbol={selectedSymbol} ticker={tickers.find(t => t.symbol === selectedSymbol) || null} user={user} onBack={() => setCurrentView('home')} onPlaceTrade={handlePlaceTrade} activeSignal={activeSignal} />}
+      {currentView === 'trade' && <TradeView symbol={selectedSymbol} ticker={tickers.find(t => t.symbol === selectedSymbol) || null} user={user} onBack={() => setCurrentView('home')} onPlaceTrade={handlePlaceTrade} onViewHistory={() => { loadTradesAndTransactions(); setCurrentView('assets'); }} activeSignal={activeSignal} />}
       {currentView === 'investment' && <InvestmentView user={user} onBack={() => setCurrentView('home')} />}
 
       <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-16 grid grid-cols-6 z-50">

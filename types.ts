@@ -47,6 +47,12 @@ export interface TradeRecord {
   timestamp?: number;
 }
 
+export interface TradeSubmissionResult {
+  orderId: string;
+  period: string;
+  settlesAt: string;
+}
+
 export interface SignalRecord {
   id: string;
   symbol: string;
