@@ -102,7 +102,7 @@ const AdminSignalPanel: React.FC<Props> = ({ onCreated }) => {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h3 className="text-white font-black uppercase italic">Set Daily Admin Signal</h3>
-          <p className="text-[10px] text-gray-500 font-bold uppercase mt-1">Bybit crypto • One signal per daily cycle • Valid 10 minutes from submit • Resets daily at 18:00 WAT</p>
+          <p className="text-[10px] text-gray-500 font-bold uppercase mt-1">Live crypto • One signal per daily cycle • Valid 10 minutes from submit • Resets daily at 18:00 WAT</p>
         </div>
         <div className="text-right text-[10px] font-black uppercase">
           <p className={canSet ? 'text-positive' : 'text-yellow-500'}>{canSet ? 'Ready to set new signal' : 'Locked until daily reset'}</p>
@@ -123,9 +123,9 @@ const AdminSignalPanel: React.FC<Props> = ({ onCreated }) => {
 
       <div className="grid md:grid-cols-3 gap-4">
         <div className="space-y-2">
-          <label className="text-[10px] text-gray-400 font-black uppercase">Crypto (Bybit)</label>
+          <label className="text-[10px] text-gray-400 font-black uppercase">Crypto (Live Market)</label>
           <select value={symbol} onChange={e=>setSymbol(e.target.value)} disabled={locked} className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white text-sm">
-            {cryptos.length === 0 && <option value="">Loading Bybit symbols...</option>}
+            {cryptos.length === 0 && <option value="">Loading market symbols...</option>}
             {cryptos.map(c => <option key={c.symbol} value={c.symbol}>{c.symbol.replace('USDT','')}/USDT (${Number(c.lastPrice||0).toLocaleString()})</option>)}
           </select>
         </div>
