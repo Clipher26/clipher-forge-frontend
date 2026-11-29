@@ -61,18 +61,19 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, user, onSi
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-[#f8f9fa] animate-in fade-in duration-300 overflow-y-auto pb-24">
+    <div className="fixed inset-0 z-[60] flex flex-col bg-[#f8f9fa] animate-in fade-in duration-300 overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {/* Header Section */}
-        <div className="bg-[#fcc514] pt-4 pb-10 flex flex-col items-center relative">
+        <div className="bg-[#fcc514] pt-[calc(1rem+env(safe-area-inset-top))] pb-10 flex flex-col items-center relative">
           <button 
             onClick={onClose}
-            className="absolute left-4 top-4 text-white hover:opacity-80 transition-all p-1"
+            aria-label="Close profile"
+            className="absolute left-2 top-[calc(0.5rem+env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center text-white hover:opacity-80 transition-all"
           >
             <i className="fa-solid fa-arrow-left text-2xl drop-shadow-[0_0_8px_rgba(0,0,0,0.2)]"></i>
           </button>
           <button
             onClick={() => onNavigate('notifications')}
-            className="absolute right-4 top-4 text-white hover:opacity-80 transition-all p-1"
+            className="absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center text-white hover:opacity-80 transition-all"
             aria-label="Notifications"
           >
             <i className="fa-regular fa-bell text-2xl drop-shadow-[0_0_8px_rgba(0,0,0,0.2)]"></i>
@@ -119,9 +120,9 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, user, onSi
           )}
           
           {isAuthenticated && (
-            <div className="flex items-center gap-1 bg-black/10 px-4 py-1.5 rounded-full border border-white/10">
-              <span className="text-[11px] text-white font-medium">Invitation code: {referCode}</span>
-              <button onClick={copyToClipboard} className="text-white ml-1">
+            <div className="flex max-w-full flex-wrap items-center justify-center gap-x-1 bg-black/10 px-3 py-1.5 rounded-full border border-white/10">
+              <span className="min-w-0 break-all text-[10px] sm:text-[11px] text-white font-medium">Invitation code: {referCode}</span>
+              <button onClick={copyToClipboard} aria-label="Copy invitation code" className="shrink-0 flex h-8 w-8 items-center justify-center text-white ml-1">
                 <i className={`fa-regular ${copied ? 'fa-check-circle' : 'fa-copy'} text-[10px]`}></i>
               </button>
             </div>
@@ -129,29 +130,29 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, user, onSi
         </div>
 
         {/* Assets Summary Card */}
-        <div className="mx-4 -mt-8 bg-white rounded-xl py-6 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)] flex justify-between items-center border border-gray-100 z-10">
+        <div className="mx-4 -mt-8 bg-white rounded-xl py-5 sm:py-6 px-3 sm:px-4 shadow-[0_4px_20px_rgba(0,0,0,0.05)] grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-2 border border-gray-100 z-10">
             {isAuthenticated ? (
             <>
-                <div className="text-center flex-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">BALANCE</p>
-                    <p className="text-lg font-black text-gray-800">${(user.balance || 0).toFixed(2)}</p>
+                <div className="min-w-0 text-center">
+                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">BALANCE</p>
+                    <p className="break-all text-base sm:text-lg font-black text-gray-800">${(user.balance || 0).toFixed(2)}</p>
                 </div>
-                <div className="w-[1px] h-10 bg-gray-100"></div>
-                <div className="text-center flex-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">TOTAL WITHDRAWAL</p>
-                    <p className="text-lg font-black text-gray-800">${(user.totalWithdraw || 0).toFixed(2)}</p>
+                <div className="w-[1px] h-10 bg-gray-100 justify-self-center"></div>
+                <div className="min-w-0 text-center">
+                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">TOTAL WITHDRAWAL</p>
+                    <p className="break-all text-base sm:text-lg font-black text-gray-800">${(user.totalWithdraw || 0).toFixed(2)}</p>
                 </div>
             </>
             ) : (
             <>
-                <div className="text-center flex-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">BALANCE</p>
-                    <p className="text-lg font-black text-gray-800">--</p>
+                <div className="min-w-0 text-center">
+                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">BALANCE</p>
+                    <p className="break-all text-base sm:text-lg font-black text-gray-800">--</p>
                 </div>
-                <div className="w-[1px] h-10 bg-gray-100"></div>
-                <div className="text-center flex-1">
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">TOTAL WITHDRAWAL</p>
-                    <p className="text-lg font-black text-gray-800">--</p>
+                <div className="w-[1px] h-10 bg-gray-100 justify-self-center"></div>
+                <div className="min-w-0 text-center">
+                    <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mb-1">TOTAL WITHDRAWAL</p>
+                    <p className="break-all text-base sm:text-lg font-black text-gray-800">--</p>
                 </div>
             </>
             )}

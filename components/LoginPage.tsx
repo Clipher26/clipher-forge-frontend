@@ -146,22 +146,22 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   const handleKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Enter') handleSignIn(); };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white animate-in fade-in duration-500 max-w-md mx-auto">
-      <header className="bg-primary h-12 flex items-center px-4 justify-between sticky top-0 z-50">
-        <button onClick={onBack} className="text-white text-xl p-2 hover:opacity-80 transition-opacity">
+    <div className="flex flex-col h-[100dvh] min-h-0 bg-white animate-in fade-in duration-500 max-w-md mx-auto">
+      <header className="bg-primary h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center px-4 justify-between sticky top-0 z-50">
+        <button onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center text-white text-xl hover:opacity-80 transition-opacity">
           <i className="fa-solid fa-arrow-left"></i>
         </button>
         <h1 className="text-white font-bold text-sm tracking-tight uppercase italic">Sign in</h1>
-        <div className="w-6"></div>
+        <div className="w-11"></div>
       </header>
 
-      <div className="flex-1 flex flex-col items-center px-8 pt-12">
-        <div className="mb-10">
-          <div className="relative w-32 h-32">
+      <div className="min-h-0 flex-1 overflow-y-auto flex flex-col items-center px-4 sm:px-8 pt-8 sm:pt-12 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        <div className="mb-6 sm:mb-10">
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32">
             <div className="absolute inset-0 rounded-full border-[3px] border-primary-dark opacity-40"></div>
             <div className="absolute inset-1.5 rounded-full border-[3px] border-primary shadow-[0_0_15px_rgba(212,175,55,0.4)]"></div>
             <div className="absolute inset-3 rounded-full bg-gold-gradient shadow-inner flex items-center justify-center border border-white/20">
-              <span className="text-6xl font-black text-[#5c4014] tracking-tighter drop-shadow-md select-none">CF</span>
+              <span className="text-5xl sm:text-6xl font-black text-[#5c4014] tracking-tighter drop-shadow-md select-none">CF</span>
             </div>
           </div>
         </div>
@@ -195,7 +195,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
                 </button>
                 <button
                   onClick={() => { setMfaFactorId(null); setMfaChallengeId(null); setMfaCode(''); setError(''); }}
-                  className="w-full text-gray-500 font-bold text-sm uppercase py-2"
+                  className="inline-flex min-h-11 items-center text-gray-500 font-bold text-sm uppercase py-2"
                 >
                   Use a different account
                 </button>
@@ -222,8 +222,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
             className="w-full bg-[#f8f9fa] border-none rounded-md py-4 px-6 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-1 focus:ring-primary outline-none transition-all"
           />
 
-          {hcaptchaSiteKey && <div ref={captchaRef} className="flex justify-center py-1" />}
-          {error && <p className="text-[11px] text-red-600 text-center font-bold">{error}</p>}
+          {hcaptchaSiteKey && <div ref={captchaRef} className="flex w-full justify-center overflow-x-auto py-1" />}
+          {error && <p className="break-words text-[11px] text-red-600 text-center font-bold">{error}</p>}
 
           <div className="pt-2 space-y-3">
             <button
@@ -242,7 +242,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
           </div>
 
           <div className="text-center pt-4 space-y-2">
-            <button onClick={() => { setShowForgot(v => !v); setForgotMsg(''); setForgotError(''); }} className="text-gray-900 font-medium text-base hover:text-primary transition-colors">
+            <button onClick={() => { setShowForgot(v => !v); setForgotMsg(''); setForgotError(''); }} className="inline-flex min-h-11 items-center text-gray-900 font-medium text-base hover:text-primary transition-colors">
               Forgot password?
             </button>
             {showForgot && (
@@ -261,13 +261,13 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
                     />
                     <button
                       onClick={() => navigator.clipboard.writeText(forgotRecoveryLink).then(() => setForgotMsg('Link copied to clipboard.'))}
-                      className="w-full mt-1 bg-yellow-600 text-white py-1 rounded font-black uppercase text-[10px] hover:bg-yellow-700 transition-colors"
+                      className="w-full min-h-11 mt-1 bg-yellow-600 text-white py-1 rounded font-black uppercase text-[10px] hover:bg-yellow-700 transition-colors"
                     >
                       Copy Link
                     </button>
                   </div>
                 )}
-                <button onClick={handleForgotPassword} disabled={forgotLoading} className="w-full bg-primary text-white py-2 rounded-lg text-xs font-black uppercase disabled:opacity-60">
+                <button onClick={handleForgotPassword} disabled={forgotLoading} className="w-full min-h-11 bg-primary text-white py-2 rounded-lg text-xs font-black uppercase disabled:opacity-60">
                   {forgotLoading ? 'Sending...' : 'Send reset email'}
                 </button>
               </div>

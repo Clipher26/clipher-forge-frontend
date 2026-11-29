@@ -112,27 +112,27 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-white flex flex-col animate-in slide-in-from-right duration-300">
-      {/* Top Header */}
-      <header className="h-14 flex items-center px-4 justify-between shrink-0">
-        <h2 className="text-gray-800 font-bold text-sm">{symbol.replace('USDT', '')}/USDT</h2>
-        <div className="flex items-center gap-2">
-          <button onClick={handleResettle} disabled={resettling} className="text-[10px] font-black text-primary uppercase disabled:opacity-50 active:scale-95 transition-all px-2 py-1 rounded bg-primary/10">
+    <div className="fixed inset-0 z-[60] bg-white flex flex-col animate-in slide-in-from-right duration-300">      {/* Top Header */}
+      <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
+        <h2 className="min-w-0 break-all text-gray-800 font-bold text-sm">{symbol.replace('USDT', '')}/USDT</h2>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={handleResettle} disabled={resettling} className="min-h-11 text-[10px] font-black text-primary uppercase disabled:opacity-50 active:scale-95 transition-all px-3 py-1 rounded bg-primary/10">
             {resettling ? 'Resettling...' : 'Resettle'}
           </button>
-          <button onClick={onBack} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onBack} aria-label="Close trade view" className="flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-600">
             <i className="fa-solid fa-xmark text-xl"></i>
           </button>
         </div>
       </header>
 
       {submittedTrade && (
-        <div className="absolute inset-x-0 bottom-0 top-14 z-20 flex flex-col items-center justify-center bg-white px-6 text-center" aria-live="polite">
+        <div className="absolute inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-col items-center overflow-y-auto overscroll-contain bg-white px-4 py-6 text-center" aria-live="polite">
+          <div className="my-auto flex w-full max-w-sm flex-col items-center">
           {remainingSeconds > 0 ? (
             <>
-              <div className="relative mb-6 flex h-32 w-32 items-center justify-center rounded-full border-4 border-primary/20 bg-primary/5">
+              <div className="relative mb-4 sm:mb-6 flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-full border-4 border-primary/20 bg-primary/5">
                 <i className="fa-solid fa-clock absolute -right-2 -top-2 animate-pulse text-2xl text-primary" aria-hidden="true"></i>
-                <span className="font-mono text-3xl font-black tracking-tight text-gray-900">{formatCountdown(remainingSeconds)}</span>
+                <span className="font-mono text-2xl sm:text-3xl font-black tracking-tight text-gray-900">{formatCountdown(remainingSeconds)}</span>
               </div>
               <h3 className="text-lg font-black text-gray-900">{submittedTrade.multipleEntry ? 'Multiple entry detected' : 'Trade submitted'}</h3>
               <p className={`mt-2 text-sm font-bold ${submittedTrade.multipleEntry ? 'text-negative' : 'text-primary'}`}>
@@ -148,8 +148,8 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
             </>
           ) : (
             <>
-              <div className="mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-positive/10 text-positive">
-                <i className="fa-solid fa-circle-check text-5xl" aria-hidden="true"></i>
+              <div className="mb-4 sm:mb-6 flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full bg-positive/10 text-positive">
+                <i className="fa-solid fa-circle-check text-4xl sm:text-5xl" aria-hidden="true"></i>
               </div>
               <h3 className="text-lg font-black text-gray-900">Trade period complete</h3>
               <p className="mt-3 max-w-xs text-sm font-bold leading-relaxed text-gray-600">check trade return in transaction history</p>
@@ -157,16 +157,17 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
               <button
                 type="button"
                 onClick={onViewHistory || onBack}
-                className="mt-8 w-full max-w-xs rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-md active:scale-[0.98]"
+                className="mt-5 sm:mt-8 w-full max-w-xs rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-md active:scale-[0.98]"
               >
                 View transaction history
               </button>
             </>
           )}
+          </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-5 sm:space-y-6">
         {sigActive && (
           <div className="bg-bybit/10 border border-bybit/30 rounded-xl p-3 text-[11px]">
             <p className="font-black text-bybit uppercase">Active Admin Signal (applies to any crypto)</p>
@@ -239,28 +240,28 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
         </div>
 
         {/* Stats Row - Matches Screenshot */}
-        <div className="flex justify-between items-start text-center border-t border-gray-50 pt-6">
-          <div className="flex-1">
+        <div className="grid grid-cols-2 gap-4 border-t border-gray-50 pt-5 text-center sm:grid-cols-4 sm:pt-6">
+          <div className="min-w-0">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Direction</p>
-            <p className="text-xs font-bold text-positive">{tradeDirection === 'CALL' ? 'LONG' : 'SHORT'}</p>
+            <p className="break-all text-xs font-bold text-positive">{tradeDirection === 'CALL' ? 'LONG' : 'SHORT'}</p>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Price</p>
-            <p className="text-xs font-bold text-negative">{parseFloat(currentPrice).toFixed(2)}</p>
+            <p className="break-all text-xs font-bold text-negative">{parseFloat(currentPrice).toFixed(2)}</p>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Money</p>
-            <p className="text-xs font-bold text-gray-800">{moneyValue}</p>
+            <p className="break-all text-xs font-bold text-gray-800">{moneyValue}</p>
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Expected</p>
-            <p className="text-xs font-bold text-primary">{expectedPayout.toFixed(0)}</p>
+            <p className="break-all text-xs font-bold text-primary">{expectedPayout.toFixed(0)}</p>
           </div>
         </div>
       </div>
 
       {/* Confirm Order Button - Matches Screenshot */}
-      <div className="p-4 bg-white shrink-0">
+      <div className="shrink-0 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <button 
           onClick={handleConfirmOrder}
           disabled={isSubmitting}
@@ -271,7 +272,7 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
       </div>
 
       {/* Side Arrow Indicator like in image */}
-      <div className="fixed right-0 top-1/2 -translate-y-1/2">
+      <div className="fixed right-0 top-1/2 -translate-y-1/2 hidden min-[380px]:block" aria-hidden="true">
         <div className="bg-[#0b0c2e] w-6 h-10 rounded-l-full flex items-center justify-center">
             <i className="fa-solid fa-chevron-left text-white text-[10px]"></i>
         </div>

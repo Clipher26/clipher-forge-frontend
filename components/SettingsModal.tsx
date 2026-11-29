@@ -91,85 +91,96 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
   };
 
   const Row = ({ icon, label, value, onClick, danger }: any) => (
-    <button onClick={onClick} className={`w-full flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 text-left ${danger ? 'text-red-600' : ''}`}>
-      <div className={`w-8 flex justify-center ${danger ? 'text-red-400' : 'text-gray-400'}`}><i className={`${icon} text-base`}></i></div>
-      <span className={`flex-1 text-sm font-medium ml-3 ${danger ? 'text-red-600' : 'text-gray-700'}`}>{label}</span>
-      {value && <span className="text-[10px] font-bold text-gray-400 mr-2 uppercase">{value}</span>}
-      <i className="fa-solid fa-chevron-right text-gray-200 text-[10px]"></i>
+    <button type="button" onClick={onClick} className={`flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 border-b border-gray-50 active:bg-gray-50 text-left sm:px-5 ${danger ? 'text-red-600' : ''}`}>
+      <div className={`flex h-11 w-8 shrink-0 items-center justify-center ${danger ? 'text-red-400' : 'text-gray-400'}`}><i className={`${icon} text-base`} aria-hidden="true"></i></div>
+      <span className={`min-w-0 flex-1 break-words text-sm font-medium ${danger ? 'text-red-600' : 'text-gray-700'}`}>{label}</span>
+      {value && <span className="max-w-[40%] min-w-0 break-words text-right text-[10px] font-bold text-gray-400 uppercase">{value}</span>}
+      <i className="fa-solid fa-chevron-right shrink-0 text-gray-200 text-[10px]" aria-hidden="true"></i>
     </button>
   );
 
   return (
     <>
-      <div className="fixed inset-0 z-[90] flex flex-col bg-[#f8f9fa] animate-in fade-in duration-300 overflow-y-auto pb-12">
-        <header className="bg-primary h-14 flex items-center px-4 sticky top-0 z-10">
-          <button onClick={onClose} className="text-white p-1"><i className="fa-solid fa-arrow-left text-2xl"></i></button>
-          <h1 className="ml-4 text-white font-bold text-sm tracking-tight uppercase italic">Settings</h1>
-        </header>
+      <div className="fixed inset-0 z-[90] flex items-stretch justify-center bg-[#f8f9fa] p-0 md:items-center md:bg-black/20 md:p-4 md:backdrop-blur-sm">
+        <div className="relative flex h-[100dvh] max-h-[100dvh] w-full min-w-0 max-w-md flex-col overflow-hidden bg-[#f8f9fa] shadow-2xl animate-in fade-in duration-300 md:h-[90dvh] md:max-h-[90dvh] md:rounded-3xl">
+          <header className="flex min-h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center bg-primary px-4 pt-[env(safe-area-inset-top)]">
+            <button type="button" onClick={onClose} aria-label="Close settings" className="-ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center text-white"><i className="fa-solid fa-arrow-left text-2xl" aria-hidden="true"></i></button>
+            <h1 className="ml-2 min-w-0 break-words text-white font-bold text-sm tracking-tight uppercase italic leading-tight">Settings</h1>
+          </header>
 
-        <div className="p-4 space-y-4">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-50"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Security</p></div>
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-bold text-gray-800">Password</p>
-                <p className="text-[10px] text-gray-400">Current: <span className="font-mono">••••••••••</span> (hidden)</p>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <div className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-50 sm:px-5"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Security</p></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-50 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-gray-800 break-words">Password</p>
+                <p className="text-[10px] text-gray-400 break-words">Current: <span className="font-mono">••••••••••</span> (hidden)</p>
               </div>
-              <button onClick={() => setShowPassword(true)} className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center" title="Reset/Change password"><i className="fa-solid fa-rotate-right"></i></button>
+              <button type="button" onClick={() => setShowPassword(true)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" title="Reset/Change password" aria-label="Reset or change password"><i className="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
             </div>
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-              <div className="flex flex-col gap-1">
-                <p className="text-sm font-bold text-gray-800">MFA (Two-Factor Authentication)</p>
-                <p className="text-[10px] text-gray-400">Require authenticator code on sign in</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-50 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-gray-800 break-words">MFA (Two-Factor Authentication)</p>
+                <p className="text-[10px] text-gray-400 break-words">Require authenticator code on sign in</p>
               </div>
               <button
+                type="button"
+                role="switch"
+                aria-checked={mfaEnabled === true}
+                aria-label="Two-factor authentication"
                 onClick={() => { if (mfaEnabled) handleMfaToggle(false); else setShowMfa(true); }}
-                className={`relative w-12 h-7 rounded-full ${mfaEnabled ? 'bg-primary' : 'bg-gray-200'} transition-colors`}
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
               >
-                <span className={`absolute top-1 ${mfaEnabled ? 'right-2' : 'left-2'} w-5 h-5 rounded-full bg-white transition-transform transform ${mfaEnabled ? 'translate-x-4' : 'translate-x-0'}`}></span>
+                <span className={`relative block h-7 w-12 rounded-full ${mfaEnabled ? 'bg-primary' : 'bg-gray-200'} transition-colors`}>
+                  <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform ${mfaEnabled ? 'translate-x-5' : 'translate-x-0'}`}></span>
+                </span>
               </button>
             </div>
             <Row icon="fa-solid fa-lock" label="Withdrawal PIN" value={(user as any)?.withdrawalPin ? 'Set' : 'Not set'} onClick={() => setShowWithdrawPin(true)} />
             <Row icon="fa-solid fa-envelope-circle-check" label="Forgot password (send reset email)" onClick={forgotPassword} />
           </div>
 
-          {msg && <p className="text-xs font-bold text-primary bg-white border border-gray-100 rounded-xl p-3">{msg}</p>}
+          {msg && <p className="text-xs font-bold text-primary bg-white border border-gray-100 rounded-xl p-3 break-words">{msg}</p>}
           {recoveryLink && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mt-4">
-              <p className="text-xs text-yellow-800 font-bold uppercase mb-2">Recovery Link</p>
-              <input
-                type="text"
+            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+              <p className="text-xs text-yellow-800 font-bold uppercase mb-2 break-words">Recovery Link</p>
+              <textarea
                 value={recoveryLink}
                 readOnly
-                className="w-full bg-white border border-yellow-300 rounded-lg py-2 px-3 text-xs font-mono text-yellow-900 outline-none select-all"
+                rows={3}
+                wrap="soft"
+                aria-label="Recovery link"
+                className="w-full min-w-0 resize-none bg-white border border-yellow-300 rounded-lg py-2 px-3 text-xs font-mono text-yellow-900 outline-none select-all break-all"
               />
               <button
+                type="button"
                 onClick={() => navigator.clipboard.writeText(recoveryLink).then(() => setMsg('Link copied to clipboard.'))}
-                className="w-full mt-2 bg-yellow-600 text-white py-2 rounded-lg font-black uppercase text-xs hover:bg-yellow-700 transition-colors"
+                className="w-full min-h-11 mt-2 bg-yellow-600 text-white py-2 rounded-lg font-black uppercase text-xs hover:bg-yellow-700 transition-colors"
               >
                 Copy Link
               </button>
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-50"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Account</p></div>
+          <div className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-50 sm:px-5"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Account</p></div>
             <Row icon="fa-solid fa-wallet" label="Reset / manage withdrawal method" onClick={() => setShowWithdraw(true)} />
             <Row icon="fa-brands fa-telegram" label="Complaints & support" value="Telegram" onClick={() => window.open(SUPPORT_BOT, '_blank', 'noopener,noreferrer')} />
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-50"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Legal & Policies</p></div>
+          <div className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-50 sm:px-5"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Legal & Policies</p></div>
             <Row icon="fa-solid fa-user-shield" label="Privacy policy" onClick={() => onNavigatePolicy('privacy')} />
             <Row icon="fa-solid fa-file-invoice-dollar" label="Refund policy" onClick={() => onNavigatePolicy('refund')} />
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-50"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Danger Zone</p></div>
+          <div className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-50 sm:px-5"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Danger Zone</p></div>
             <Row icon="fa-solid fa-user-xmark" label="Account deletion" danger onClick={() => setShowDelete(true)} />
           </div>
 
-          <p className="text-[10px] text-gray-400 text-center px-4">Security settings use Supabase authentication. Passwords are never shown. Complaints/support: {SUPPORT_BOT}</p>
+          <p className="text-[10px] text-gray-400 text-center px-4 break-words leading-relaxed">Security settings use Supabase authentication. Passwords are never shown. Complaints/support: <span className="break-all">{SUPPORT_BOT}</span></p>
+          </div>
         </div>
       </div>
 

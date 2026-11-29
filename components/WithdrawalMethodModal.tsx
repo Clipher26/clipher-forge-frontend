@@ -60,15 +60,15 @@ const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, o
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4">
       <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose}></div>
 
-      <div className="relative bg-white w-full h-full md:max-w-md md:h-auto md:rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-300 flex flex-col">
-        <header className="bg-primary h-12 flex items-center px-4 shrink-0 shadow-sm">
+      <div className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl animate-in slide-in-from-bottom-4 duration-300 md:h-auto md:max-h-[90dvh] md:max-w-md md:rounded-3xl">
+        <header className="flex min-h-[3rem] shrink-0 items-center bg-primary px-4 pt-[env(safe-area-inset-top)] shadow-sm">
           <button onClick={onClose} className="text-white hover:opacity-80 transition-opacity">
             <i className="fa-solid fa-arrow-left text-xl"></i>
           </button>
           <h2 className="ml-4 text-white font-bold text-sm tracking-tight uppercase italic">Withdrawal Method</h2>
         </header>
 
-        <div className="p-8 flex-1 space-y-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 sm:space-y-6 md:p-8">
           <div className="text-center space-y-2">
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto text-primary">
               <i className="fa-solid fa-link text-2xl"></i>
@@ -115,28 +115,29 @@ const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, o
                 value={currentAddr}
                 onChange={(e) => handleAddressChange(e.target.value)}
                 placeholder={chain === 'TRC20' ? 'T...' : '0x...'}
-                className="w-full bg-gray-50 border border-gray-100 rounded-xl py-4 px-4 text-xs font-mono text-gray-800 focus:border-primary outline-none transition-all"
+                className="w-full min-w-0 bg-gray-50 border border-gray-100 rounded-xl py-4 px-4 text-xs font-mono text-gray-800 focus:border-primary outline-none transition-all"
+                title={currentAddr || undefined}
               />
             </div>
 
             {/* Show both bound addresses summary */}
             <div className="bg-gray-50 rounded-xl p-3 space-y-1">
               <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Bound Addresses</p>
-              <p className="text-[9px] text-gray-600 font-mono truncate">
+              <p className="text-[9px] text-gray-600 font-mono break-all leading-relaxed" title={addresses.TRC20 || undefined}>
                 TRC20: {addresses.TRC20 || 'Not set'}
               </p>
-              <p className="text-[9px] text-gray-600 font-mono truncate">
+              <p className="text-[9px] text-gray-600 font-mono break-all leading-relaxed" title={addresses.BEP20 || undefined}>
                 BEP20: {addresses.BEP20 || 'Not set'}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="p-6 bg-white shrink-0 border-t border-gray-50">
+        <div className="shrink-0 border-t border-gray-50 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4 md:py-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full bg-primary text-white py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all shadow-md disabled:opacity-50"
+            className="w-full bg-primary text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all shadow-md disabled:opacity-50"
           >
             {isSaving ? <i className="fa-solid fa-spinner animate-spin"></i> : 'Confirm Wallet Bind'}
           </button>

@@ -7,7 +7,24 @@
     @apply bg-white text-gray-900;
     font-family: 'Inter', sans-serif;
     margin: 0;
-    padding-bottom: 70px;
+    min-width: 0;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fcc514;
+    outline-offset: 2px;
   }
 
   ::-webkit-scrollbar {
@@ -40,8 +57,8 @@
 
   .spin-float {
     position: fixed;
-    bottom: 85px;
-    right: 20px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    right: max(1rem, calc((100vw - 28rem) / 2 + 1rem));
     width: 50px;
     height: 50px;
     background: #fcc514;
@@ -52,6 +69,33 @@
     box-shadow: 0 4px 15px rgba(0,0,0,0.2);
     z-index: 40;
     animation: bounce 2s infinite;
+  }
+
+  @media (max-width: 359px) {
+    .spin-float {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    .ticker-scroll {
+      @apply whitespace-normal overflow-visible;
+    }
+
+    .ticker-scroll p {
+      padding-left: 0;
+      animation: none;
+    }
   }
 }
 

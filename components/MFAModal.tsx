@@ -151,12 +151,14 @@ const MFAModal: React.FC<Props> = ({ isOpen, onClose, onChanged }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
-      <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-black uppercase italic tracking-tight text-gray-900">Multi-Factor Authentication</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><i className="fa-solid fa-xmark text-lg"></i></button>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-4">
+      <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl bg-white shadow-2xl md:max-h-[90dvh]">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-6">
+          <h2 className="min-w-0 text-sm sm:text-base font-black uppercase italic tracking-tight text-gray-900">Multi-Factor Authentication</h2>
+          <button onClick={onClose} aria-label="Close MFA dialog" className="shrink-0 p-1 text-gray-400 hover:text-gray-700"><i className="fa-solid fa-xmark text-lg"></i></button>
         </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6">
 
         {mode === 'loading' && (
           <div className="flex flex-col items-center py-8 gap-3 text-gray-500">
@@ -190,12 +192,12 @@ const MFAModal: React.FC<Props> = ({ isOpen, onClose, onChanged }) => {
             <p className="text-xs text-gray-600">
               Scan this QR code with Google Authenticator, Authy, or any TOTP app.
             </p>
-            {qr && <img src={qr} alt="MFA QR code" className="mx-auto w-40 h-40 border border-gray-100 rounded-xl bg-white" />}
+            {qr && <img src={qr} alt="MFA QR code" className="mx-auto w-36 h-36 sm:w-40 sm:h-40 max-w-full border border-gray-100 rounded-xl bg-white" />}
             {secret && (
               <div className="bg-gray-50 border border-gray-100 rounded-xl p-3">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Can&apos;t scan? Enter this key manually</p>
                 <div className="flex items-center justify-between gap-2">
-                  <code className="text-[11px] font-mono break-all text-gray-700">{secret}</code>
+                  <code className="min-w-0 text-[11px] font-mono break-all text-gray-700">{secret}</code>
                   <button onClick={copySecret} className="text-[10px] font-black text-primary uppercase shrink-0">{copied ? 'Copied' : 'Copy'}</button>
                 </div>
               </div>
@@ -207,15 +209,16 @@ const MFAModal: React.FC<Props> = ({ isOpen, onClose, onChanged }) => {
               placeholder="Enter 6-digit code"
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-center text-lg font-bold tracking-widest focus:ring-1 focus:ring-primary outline-none"
             />
-            {error && <p className="text-xs text-red-600 font-bold text-center">{error}</p>}
-            <div className="flex gap-2">
-              <button onClick={verify} disabled={loading || code.length < 6} className="flex-1 bg-primary text-white py-3 rounded-xl font-bold text-xs uppercase disabled:opacity-50">
+            {error && <p className="text-xs text-red-600 font-bold text-center break-words">{error}</p>}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button onClick={verify} disabled={loading || code.length < 6} className="flex-1 bg-primary text-white py-2.5 sm:py-3 rounded-xl font-bold text-xs uppercase disabled:opacity-50">
                 {loading ? 'Verifying…' : 'Verify & enable'}
               </button>
-              <button onClick={onClose} className="flex-1 border border-gray-200 text-gray-600 py-3 rounded-xl font-bold text-xs uppercase">Cancel</button>
+              <button onClick={onClose} className="flex-1 border border-gray-200 text-gray-600 py-2.5 sm:py-3 rounded-xl font-bold text-xs uppercase">Cancel</button>
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

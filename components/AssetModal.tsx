@@ -77,54 +77,54 @@ const AssetModal: React.FC<AssetModalProps> = ({ isOpen, onClose, user, transact
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4">
       <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose}></div>
       
-      <div className="relative bg-white w-full max-w-5xl h-full md:h-[95vh] md:rounded-3xl overflow-hidden shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 duration-300">
+      <div className="relative bg-white w-full max-w-5xl h-[100dvh] max-h-[100dvh] md:h-[95dvh] md:max-h-[95dvh] md:rounded-3xl overflow-hidden shadow-2xl flex flex-col animate-in slide-in-from-bottom-4 duration-300">
         
         {/* Header Section */}
-        <div className="bg-gradient-to-r from-[#1a1a1a] to-[#333] p-8 text-white relative shrink-0">
-          <button onClick={onClose} className="absolute left-6 top-6 text-white hover:text-bybit transition-all p-1">
+        <div className="bg-gradient-to-r from-[#1a1a1a] to-[#333] p-4 sm:p-8 text-white relative shrink-0 max-h-[55dvh] overflow-y-auto md:max-h-none">
+          <button onClick={onClose} aria-label="Close assets" className="absolute left-2 top-2 sm:left-6 sm:top-6 flex h-11 w-11 items-center justify-center text-white hover:text-bybit transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <i className="fa-solid fa-arrow-left text-2xl drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]"></i>
           </button>
           
-          <div className="mt-8 mb-6 flex items-end gap-3">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-end gap-1">
-                <p className="text-xs opacity-60 font-bold uppercase tracking-widest">Deposit</p>
-                <span className="text-3xl font-black mt-1 italic tracking-tighter text-gray-800">${(user.balance || 0).toFixed(2)}</span>
+          <div className="mt-10 sm:mt-8 mb-4 sm:mb-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-3 min-[420px]:items-end">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0 min-[420px]:block">
+                <p className="text-[9px] sm:text-xs opacity-60 font-bold uppercase tracking-widest">Deposit</p>
+                <span className="break-all text-2xl min-[420px]:text-3xl font-black italic tracking-tighter text-white">${(user.balance || 0).toFixed(2)}</span>
               </div>
               <p className="text-[9px] text-gray-400 mt-1 font-medium">Available balance for trading</p>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-end gap-1">
-                <p className="text-xs opacity-60 font-bold uppercase tracking-widest">Frozen</p>
-                <span className="text-3xl font-black mt-1 italic tracking-tighter text-orange-600">${(user.frozenBalance || 0).toFixed(2)}</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0 min-[420px]:block">
+                <p className="text-[9px] sm:text-xs opacity-60 font-bold uppercase tracking-widest">Frozen</p>
+                <span className="break-all text-2xl min-[420px]:text-3xl font-black italic tracking-tighter text-orange-400">${(user.frozenBalance || 0).toFixed(2)}</span>
               </div>
               <p className="text-[9px] text-gray-400 mt-1 font-medium">Locked by VIP investments</p>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-end gap-1">
-                <p className="text-xs opacity-60 font-bold uppercase tracking-widest">Unlock</p>
-                <span className="text-3xl font-black mt-1 italic tracking-tighter text-green-600">${(user.unlockBalance || 0).toFixed(2)}</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0 min-[420px]:block">
+                <p className="text-[9px] sm:text-xs opacity-60 font-bold uppercase tracking-widest">Unlock</p>
+                <span className="break-all text-2xl min-[420px]:text-3xl font-black italic tracking-tighter text-green-400">${(user.unlockBalance || 0).toFixed(2)}</span>
               </div>
               <p className="text-[9px] text-gray-400 mt-1 font-medium">Used for withdrawals</p>
             </div>
-            <div className="text-right hidden md:block">
-              <div className="flex items-center gap-2 justify-end mb-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-green-400">Bybit V5 Real-Time Sync</span>
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-ping"></div>
+            <div className="min-w-0 text-left md:col-span-3 md:text-right">
+              <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end mb-1 md:mb-2">
+                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-green-400">Bybit V5 Real-Time Sync</span>
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
               </div>
-              <p className="text-[9px] opacity-40 uppercase font-black">Operator Node: {user.id}</p>
+              <p className="break-all text-[8px] sm:text-[9px] opacity-50 uppercase font-black">Operator Node: {user.id}</p>
             </div>
           </div>
 
           {/* Action Row */}
-          <div className="grid grid-cols-4 gap-4 mt-8">
+          <div className="grid grid-cols-2 gap-2 mt-4 sm:gap-4 sm:mt-8 min-[420px]:grid-cols-4">
             {[
               { label: 'Deposit', icon: 'fa-plus', action: onRecharge, color: 'text-blue-500' },
               { label: 'Withdraw', icon: 'fa-paper-plane', action: onWithdraw, color: 'text-green-600' },
               { label: 'Invite', icon: 'fa-users', action: onInvite, color: 'text-orange-400' },
               { label: 'Salary', icon: 'fa-gift', action: onSalary, color: 'text-purple-500' }
             ].map((item, i) => (
-              <button key={i} onClick={item.action} className="bg-white/10 hover:bg-white/20 p-3 rounded-2xl transition-all flex flex-col items-center gap-1 border border-white/5">
+              <button key={i} onClick={item.action} className="min-h-[64px] bg-white/10 hover:bg-white/20 p-2 sm:p-3 rounded-2xl transition-all flex flex-col items-center justify-center gap-1 border border-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 <div className={`w-8 h-8 flex items-center justify-center rounded-full bg-white/5 border border-white/10 mb-1`}>
                   <i className={`fa-solid ${item.icon} text-lg ${item.color}`}></i>
                 </div>
@@ -135,37 +135,37 @@ const AssetModal: React.FC<AssetModalProps> = ({ isOpen, onClose, user, transact
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-gray-50 flex flex-col lg:flex-row">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-gray-50 flex flex-col lg:flex-row">
           
           {/* Daily Earning tiers - THE "PER DAY" UI REQUESTED */}
-          <div className="flex-[3] p-6 lg:p-8">
-            <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-black text-gray-800 uppercase italic tracking-tighter">Earnings Scale Protocol</h2>
-                  <p className="text-xs text-gray-400 font-bold uppercase mt-1">Calculated via Live Bybit Settlement Engine</p>
+          <div className="flex-[3] min-w-0 p-4 sm:p-6 lg:p-8">
+            <div className="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-sm border border-gray-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 sm:mb-8">
+                <div className="min-w-0">
+                  <h2 className="break-words text-lg sm:text-xl font-black text-gray-800 uppercase italic tracking-tighter">Earnings Scale Protocol</h2>
+                  <p className="break-words text-[10px] sm:text-xs text-gray-400 font-bold uppercase mt-1">Calculated via Live Bybit Settlement Engine</p>
                 </div>
                 <div className="bg-bybit/10 px-3 py-1 rounded-full border border-bybit/20">
-                  <span className="text-[10px] font-black text-bybit uppercase">Net Profit (After 10% Fee)</span>
+                  <span className="text-[9px] sm:text-[10px] font-black text-bybit uppercase">Net Profit (After 10% Fee)</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {forecastData.map(data => (
-                  <div key={data.amount} className="bg-gray-50/50 border border-gray-100 p-5 rounded-2xl flex justify-between items-center hover:bg-white hover:shadow-md transition-all group">
-                    <div>
+                  <div key={data.amount} className="min-w-0 bg-gray-50/50 border border-gray-100 p-4 sm:p-5 rounded-2xl flex flex-wrap justify-between items-center gap-2 hover:bg-white hover:shadow-md transition-all group">
+                    <div className="min-w-0">
                       <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">Investment Tier</p>
-                      <h3 className="text-2xl font-black text-gray-800">${data.amount}</h3>
+                      <h3 className="break-all text-2xl font-black text-gray-800">${data.amount}</h3>
                     </div>
-                    <div className="text-right">
+                    <div className="min-w-0 text-left sm:text-right">
                       <p className="text-[10px] text-positive font-black uppercase tracking-widest">Daily Potential*</p>
-                      <h3 className="text-2xl font-black text-positive italic">+${data.daily.toFixed(2)}</h3>
+                      <h3 className="break-all text-2xl font-black text-positive italic">+${data.daily.toFixed(2)}</h3>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-8 bg-black text-white p-6 rounded-2xl">
+              <div className="mt-6 sm:mt-8 bg-black text-white p-4 sm:p-6 rounded-2xl">
                  <div className="flex items-center gap-3 mb-4">
                    <i className="fa-solid fa-bolt-lightning text-bybit"></i>
                    <h4 className="text-xs font-black uppercase tracking-widest">How it works (Real Data)</h4>
@@ -178,14 +178,14 @@ const AssetModal: React.FC<AssetModalProps> = ({ isOpen, onClose, user, transact
           </div>
 
           {/* Transaction Ledger */}
-          <div className="flex-[2] bg-white border-l border-gray-100 overflow-y-auto max-h-screen">
-            <div className="p-6 sticky top-0 bg-white/80 backdrop-blur-md border-b border-gray-50 flex flex-col gap-4">
+          <div className="flex-[2] min-w-0 bg-white border-l border-gray-100">
+            <div className="p-4 sm:p-6 sticky top-0 bg-white/80 backdrop-blur-md border-b border-gray-50 flex flex-col gap-4">
               <div className="flex justify-between items-center">
                 <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest">Digital Ledger</h3>
                 <span className="text-[9px] font-bold text-gray-300">Live Updates</span>
               </div>
               {cleanupMsg && (
-                <div className={`p-2 rounded-lg text-[9px] font-bold ${cleanupMsg.includes('Removed') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-yellow-50 text-yellow-700 border border-yellow-200'}`}>
+                <div className={`p-2 rounded-lg text-[9px] font-bold break-words ${cleanupMsg.includes('Removed') ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-yellow-50 text-yellow-700 border border-yellow-200'}`}>
                   {cleanupMsg}
                 </div>
               )}
@@ -221,12 +221,12 @@ const AssetModal: React.FC<AssetModalProps> = ({ isOpen, onClose, user, transact
                     </div>
                   )}
                   {transactions.map(tx => (
-                     <div key={tx.id} className="p-4 rounded-xl border border-gray-50 hover:bg-gray-50 transition-colors flex justify-between items-center">
-<div>
-                            <p className="text-xs font-bold text-gray-800">{formatTransactionLabel(tx.category)}</p>
-                            <p className="text-[9px] text-gray-400 font-medium">{(tx as any).time || ((tx as any).createdAt ? new Date((tx as any).createdAt).toLocaleString() : '')}</p>
+                     <div key={tx.id} className="p-4 rounded-xl border border-gray-50 hover:bg-gray-50 transition-colors flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="break-words text-xs font-bold text-gray-800">{formatTransactionLabel(tx.category)}</p>
+                            <p className="break-words text-[9px] text-gray-400 font-medium">{(tx as any).time || ((tx as any).createdAt ? new Date((tx as any).createdAt).toLocaleString() : '')}</p>
                           </div>
-                         <p className={`text-sm font-black ${tx.type === 'credit' ? 'text-positive' : 'text-negative'}`}>
+                         <p className={`shrink-0 break-all text-right text-sm font-black ${tx.type === 'credit' ? 'text-positive' : 'text-negative'}`}>
                            {typeof tx.amount === 'number' ? `$${tx.amount.toFixed(2)}` : tx.amount}
                          </p>
                       </div>

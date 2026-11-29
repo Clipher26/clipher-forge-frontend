@@ -22,25 +22,25 @@ const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-xl" onClick={onClose}></div>
       
-      <div className="relative bg-dark-card border border-bybit/30 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
-        <div className="bg-bybit h-1.5 w-full"></div>
+      <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-bybit/30 bg-dark-card shadow-2xl animate-in zoom-in-95 duration-300 md:max-h-[90dvh]">
+        <div className="h-1.5 w-full shrink-0 bg-bybit"></div>
         
-        <div className="p-8">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-xl font-black text-white uppercase italic flex items-center gap-2 tracking-tighter">
-                <i className="fa-solid fa-share-nodes text-bybit"></i>
-                Refer & Earn
-              </h2>
-              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Global Expansion Protocol</p>
-            </div>
-            <button onClick={onClose} className="text-gray-500 hover:text-white"><i className="fa-solid fa-xmark text-xl"></i></button>
+        <div className="flex shrink-0 items-start justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6 md:px-8 md:pt-8">
+          <div className="min-w-0">
+            <h2 className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-black uppercase italic tracking-tighter text-white">
+              <i className="shrink-0 fa-solid fa-share-nodes text-bybit"></i>
+              Refer & Earn
+            </h2>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-gray-500">Global Expansion Protocol</p>
           </div>
+          <button onClick={onClose} aria-label="Close referral dialog" className="shrink-0 p-2 text-gray-500 hover:text-white"><i className="fa-solid fa-xmark text-xl"></i></button>
+        </div>
 
-          <div className="space-y-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6 md:px-8 md:pb-8">
+          <div className="space-y-5 sm:space-y-6">
             {/* Promo Section */}
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
               <h3 className="text-lg font-black text-white italic tracking-tighter uppercase">UP TO $20 COMMISSION</h3>
@@ -82,16 +82,18 @@ const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) =
             {/* Link Section */}
             <div className="space-y-2">
               <label className="text-[10px] text-gray-500 uppercase font-bold tracking-widest ml-1">Referral Link</label>
-              <div className="relative">
+              <div className="relative min-w-0">
                 <input 
                   type="text" 
                   readOnly 
                   value={referLink}
-                  className="w-full bg-white border border-gray-100 rounded-xl py-3 pl-4 pr-24 text-gray-800 text-[10px] font-bold focus:border-primary outline-none shadow-sm"
+                  title={referLink}
+                  aria-label="Referral link"
+                  className="w-full min-w-0 bg-white border border-gray-100 rounded-xl py-3 pl-4 pr-20 sm:pr-24 text-gray-800 text-[10px] font-bold focus:border-primary outline-none shadow-sm"
                 />
                 <button 
                   onClick={copyToClipboard}
-                  className="absolute right-1.5 top-1.5 bottom-1.5 bg-primary text-white px-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-sm"
+                  className="absolute right-1.5 top-1.5 bottom-1.5 bg-primary text-white px-3 sm:px-4 rounded-lg text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all shadow-sm"
                 >
                   {copied ? 'Copied' : 'Copy'}
                 </button>
@@ -99,7 +101,7 @@ const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) =
             </div>
 
             <div className="pt-4 border-t border-dark-border">
-              <div className="flex justify-between items-center text-[10px] text-gray-500 font-bold uppercase tracking-widest">
+              <div className="flex flex-wrap justify-between items-center gap-2 text-[10px] text-gray-500 font-bold uppercase tracking-widest">
                 <span>Invited Nodes: 0</span>
                 <span className="text-bybit">Allowance: $0.00</span>
               </div>

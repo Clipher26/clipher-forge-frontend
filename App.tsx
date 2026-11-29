@@ -293,7 +293,7 @@ const App: React.FC = () => {
   if (currentView === 'login') return <LoginPage onBack={() => setCurrentView('home')} onLoginSuccess={handleLoginSuccess} onSignUpClick={() => setCurrentView('signup')} onForgetPassword={() => setIsServiceModalOpen(true)} />;
 
   return (
-    <div className="flex flex-col min-h-screen bg-white max-w-md mx-auto relative shadow-xl">
+    <div className="flex flex-col min-h-[100dvh] w-full bg-white max-w-md mx-auto relative shadow-xl">
       {user?.isAdmin && currentView === 'admin' && (
         <AdminDashboard
           isOpen={true}
@@ -309,8 +309,8 @@ const App: React.FC = () => {
       )}
 
       {currentView === 'home' && (
-        <header className="bg-primary h-12 flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
-          <button onClick={() => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }} className="flex items-center gap-2">
+        <header className="bg-primary h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
+          <button onClick={() => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }} className="flex min-h-11 items-center gap-2">
             {!user ? <span className="text-white text-xs font-bold uppercase">Sign in / Sign up</span> : <span className="text-white text-xs font-bold uppercase">Profile</span>}
           </button>
           <div className="flex items-center gap-2"><i className="fa-solid fa-globe text-white text-lg"></i></div>
@@ -319,18 +319,18 @@ const App: React.FC = () => {
 
       {currentView === 'home' && (
         <div className="flex-1 animate-in fade-in duration-300">
-          <div className="bg-white px-4 py-8 border-b border-gray-100 flex items-center justify-center gap-5">
-            <div className="relative w-16 h-16 shrink-0"><img src="/logo.png" alt="Clipher Forge Exchange" className="w-16 h-16 object-contain" /></div>
-            <div className="flex flex-col">
-              <h1 className="text-3xl font-black text-gray-900 tracking-tighter italic leading-none">CLIPHER FORGE</h1>
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.5em] mt-1.5 opacity-90">GLOBAL EXCHANGE</p>
+          <div className="bg-white px-4 py-6 border-b border-gray-100 flex items-center justify-center gap-3 sm:gap-5">
+            <div className="relative w-14 h-14 shrink-0 sm:w-16 sm:h-16"><img src="/logo.png" alt="Clipher Forge Exchange" className="w-full h-full object-contain" /></div>
+            <div className="flex min-w-0 flex-col">
+              <h1 className="text-[clamp(1.35rem,7vw,1.875rem)] font-black text-gray-900 tracking-tighter italic leading-[0.95] break-words">CLIPHER FORGE</h1>
+              <p className="text-[9px] sm:text-[10px] font-black text-primary uppercase tracking-[0.3em] sm:tracking-[0.5em] mt-1.5 opacity-90">GLOBAL EXCHANGE</p>
             </div>
           </div>
-          <div className="ticker-scroll flex items-center px-4 border-b border-gray-50 bg-[#fffbeb]">
-            <i className="fa-solid fa-bullhorn text-primary mr-2 text-xs"></i>
+          <div className="ticker-scroll flex items-center min-w-0 px-4 border-b border-gray-50 bg-[#fffbeb]">
+            <i className="fa-solid fa-bullhorn text-primary mr-2 text-xs shrink-0" aria-hidden="true"></i>
             <p>Welcome to Clipher Forge Global. Clipher Forge Global was registered in London, UK in 2024. The company full name is: CLIPHER FORGE GLOBAL EXCHANGE LTD.</p>
           </div>
-          <section className="grid grid-cols-5 py-6 px-2 bg-white border-b border-gray-50">
+          <section className="grid grid-cols-5 py-4 px-1 sm:px-2 bg-white border-b border-gray-50">
             {[
               { icon: 'fa-indian-rupee-sign', label: 'Recharge', action: () => handleAuthenticatedView('assets'), color: 'text-orange-500' },
               { icon: 'fa-money-bills', label: 'Withdraw', action: () => handleAuthenticatedView('assets'), color: 'text-purple-600' },
@@ -338,41 +338,46 @@ const App: React.FC = () => {
               { icon: 'fa-share-nodes', label: 'Share', action: () => setCurrentView('mine'), color: 'text-orange-300' },
               { icon: 'fa-headset', label: 'Service', action: () => setIsServiceModalOpen(true), color: 'text-orange-400' },
             ].map((item, idx) => (
-              <button key={idx} onClick={item.action} className="flex flex-col items-center gap-1.5">
-                <div className={`w-10 h-10 flex items-center justify-center text-xl ${item.color}`}><i className={`fa-solid ${item.icon}`}></i></div>
-                <span className="text-[11px] font-medium text-gray-700">{item.label}</span>
+              <button key={idx} onClick={item.action} className="flex min-w-0 min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div className={`w-10 h-10 flex items-center justify-center text-xl ${item.color}`}><i className={`fa-solid ${item.icon}`} aria-hidden="true"></i></div>
+                <span className="text-[10px] sm:text-[11px] font-medium text-gray-700 text-center leading-tight">{item.label}</span>
               </button>
             ))}
           </section>
-          <section className="grid grid-cols-3 px-4 py-4 gap-4 bg-white">
+          <section className="grid grid-cols-3 px-2 sm:px-4 py-4 gap-1 sm:gap-4 bg-white">
             {tickers.slice(0,3).map(t => {
               const change = ((parseFloat(t.lastPrice) - parseFloat(t.prevPrice24h)) / parseFloat(t.prevPrice24h) * 100);
               return (
-                <div key={t.symbol} className="text-center">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase">{t.symbol.replace('USDT', '')}/USDT</p>
-                  <p className="text-sm font-black my-0.5 text-gray-800">{parseFloat(t.lastPrice).toFixed(2)}</p>
-                  <p className={`text-[11px] font-black ${change >= 0 ? 'text-positive' : 'text-negative'}`}>{change.toFixed(2)}%</p>
+                <div key={t.symbol} className="min-w-0 text-center">
+                  <p className="text-[9px] sm:text-[10px] text-gray-400 font-bold uppercase break-all">{t.symbol.replace('USDT', '')}/USDT</p>
+                  <p className="text-xs sm:text-sm font-black my-0.5 text-gray-800 break-all">{parseFloat(t.lastPrice).toFixed(2)}</p>
+                  <p className={`text-[10px] sm:text-[11px] font-black ${change >= 0 ? 'text-positive' : 'text-negative'}`}>{change.toFixed(2)}%</p>
                 </div>
               );
             })}
           </section>
-          <div className="flex px-4 py-3 bg-gray-50 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">
-            <div className="w-1/2">Crypto</div><div className="w-1/4 text-center">Price</div><div className="w-1/4 text-right">Change</div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2 px-3 sm:px-4 py-3 bg-gray-50 text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100">
+            <div>Crypto</div><div className="max-w-[92px] text-right min-[420px]:max-w-none">Price</div><div className="w-[72px] sm:w-[74px] text-right">Change</div>
           </div>
-          <main className="flex-1 pb-24 bg-white overflow-y-auto">
+          <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] bg-white">
             {tickers.map((t) => {
               const change = ((parseFloat(t.lastPrice) - parseFloat(t.prevPrice24h))/parseFloat(t.prevPrice24h)) * 100;
               return (
-                <div key={t.symbol} onClick={() => { setSelectedSymbol(t.symbol); handleAuthenticatedView('trade'); }} className="flex items-center px-4 py-4 border-b border-gray-50 active:bg-gray-50">
-                  <div className="w-1/2 flex items-center gap-3">
-                    <img src={`https://assets.coincap.io/assets/icons/${t.symbol.replace('USDT', '').toLowerCase()}@2x.png`} className="w-7 h-7" onError={(e) => (e.target as any).src = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23d4af37%22/><text x=%2250%22 y=%2265%22 font-family=%22Arial%22 font-size=%2245%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22>CF</text></svg>'} />
-                    <span className="text-xs font-black text-gray-800 uppercase">{t.symbol.replace('USDT', '')}/USDT</span>
+                <button
+                  type="button"
+                  key={t.symbol}
+                  onClick={() => { setSelectedSymbol(t.symbol); handleAuthenticatedView('trade'); }}
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 sm:px-4 py-4 border-b border-gray-50 text-left active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+                >
+                  <div className="min-w-0 flex items-center gap-2 sm:gap-3">
+                    <img src={`https://assets.coincap.io/assets/icons/${t.symbol.replace('USDT', '').toLowerCase()}@2x.png`} className="w-7 h-7 shrink-0" alt="" onError={(e) => (e.target as any).src = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%23d4af37%22/><text x=%2250%22 y=%2265%22 font-family=%22Arial%22 font-size=%2245%22 font-weight=%22900%22 fill=%22white%22 text-anchor=%22middle%22>CF</text></svg>'} />
+                    <span className="min-w-0 break-all text-[11px] sm:text-xs font-black text-gray-800 uppercase">{t.symbol.replace('USDT', '')}/USDT</span>
                   </div>
-                  <div className="w-1/4 text-center text-xs font-bold text-gray-700">{parseFloat(t.lastPrice).toFixed(2)}</div>
-                  <div className="w-1/4 flex justify-end">
-                    <div className={`px-2 py-1.5 rounded text-[11px] font-black text-white min-w-[70px] text-center ${change >= 0 ? 'bg-positive' : 'bg-negative'}`}>{change.toFixed(2)}%</div>
+                  <div className="max-w-[92px] min-w-0 break-all text-right text-[10px] sm:text-xs font-bold text-gray-700 min-[420px]:max-w-none">{parseFloat(t.lastPrice).toFixed(2)}</div>
+                  <div className="w-[72px] sm:w-[74px] flex justify-end">
+                    <div className={`px-2 py-1.5 rounded text-[10px] sm:text-[11px] font-black text-white min-w-[64px] text-center ${change >= 0 ? 'bg-positive' : 'bg-negative'}`}>{change.toFixed(2)}%</div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </main>
@@ -386,21 +391,23 @@ const App: React.FC = () => {
       {currentView === 'trade' && <TradeView symbol={selectedSymbol} ticker={tickers.find(t => t.symbol === selectedSymbol) || null} user={user} onBack={() => setCurrentView('home')} onPlaceTrade={handlePlaceTrade} onViewHistory={() => { loadTradesAndTransactions(); setCurrentView('assets'); }} activeSignal={activeSignal} />}
       {currentView === 'investment' && <InvestmentView user={user} onBack={() => setCurrentView('home')} />}
 
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-16 grid grid-cols-6 z-50">
-        {[
-          { icon: 'fa-house-chimney', label: 'Home', action: () => setCurrentView('home'), active: currentView === 'home' },
-          { icon: 'fa-users-viewfinder', label: 'Team', action: () => handleAuthenticatedView('team'), active: currentView === 'team' },
-          { icon: 'fa-chart-pie', label: 'Financial', action: () => handleAuthenticatedView('financial'), active: currentView === 'financial' },
-          { icon: 'fa-wallet', label: 'Assets', action: () => handleAuthenticatedView('assets'), active: currentView === 'assets' },
-          { icon: 'fa-coins', label: 'Investment', action: () => handleAuthenticatedView('investment'), active: currentView === 'investment' },
-          { icon: 'fa-user-astronaut', label: 'Mine', action: () => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }, active: currentView === 'mine' },
-        ].map((btn, idx) => (
-          <button key={idx} onClick={btn.action} className={`flex flex-col items-center justify-center gap-1 ${btn.active ? 'text-primary' : 'text-gray-400'}`}>
-            <i className={`fa-solid ${btn.icon} text-lg`}></i>
-            <span className="text-[10px] font-bold">{btn.label}</span>
-          </button>
-        ))}
-      </nav>
+      {currentView !== 'admin' && (
+        <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] grid grid-cols-6 z-40" aria-label="Main navigation">
+          {[
+            { icon: 'fa-house-chimney', label: 'Home', action: () => setCurrentView('home'), active: currentView === 'home' },
+            { icon: 'fa-users-viewfinder', label: 'Team', action: () => handleAuthenticatedView('team'), active: currentView === 'team' },
+            { icon: 'fa-chart-pie', label: 'Financial', action: () => handleAuthenticatedView('financial'), active: currentView === 'financial' },
+            { icon: 'fa-wallet', label: 'Assets', action: () => handleAuthenticatedView('assets'), active: currentView === 'assets' },
+            { icon: 'fa-coins', label: 'Investment', action: () => handleAuthenticatedView('investment'), active: currentView === 'investment' },
+            { icon: 'fa-user-astronaut', label: 'Mine', action: () => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }, active: currentView === 'mine' },
+          ].map((btn, idx) => (
+            <button key={idx} onClick={btn.action} aria-current={btn.active ? 'page' : undefined} className={`flex min-w-0 min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${btn.active ? 'text-primary' : 'text-gray-400'}`}>
+              <i className={`fa-solid ${btn.icon} text-base sm:text-lg`} aria-hidden="true"></i>
+              <span className="w-full px-0.5 text-center text-[9px] min-[360px]:text-[10px] font-bold leading-tight break-words">{btn.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
 {isRechargeModalOpen && <RechargeModal isOpen={isRechargeModalOpen} onClose={() => setIsRechargeModalOpen(false)} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} />}
 {isWithdrawalModalOpen && <WithdrawalModal isOpen={isWithdrawalModalOpen} onClose={() => setIsWithdrawalModalOpen(false)} onOpenSettings={() => { setIsWithdrawalModalOpen(false); setCurrentView('mine'); setIsSettingsModalOpen(true); }} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} user={user} />}
@@ -416,15 +423,15 @@ const App: React.FC = () => {
       {isNotificationsModalOpen && <NotificationsModal isOpen={isNotificationsModalOpen} onClose={() => setIsNotificationsModalOpen(false)} />}
       {user && <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} user={user} onNavigatePolicy={(v) => { setIsSettingsModalOpen(false); setPolicyView(v); }} onUpdateUser={handleUpdateUserList} onRefreshUser={refreshMe} onDeleted={handleLogout} />}
       {user && <PasswordModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} user={user} />}
-      {policyView === 'privacy' && <div className="fixed inset-0 z-[120] bg-white overflow-y-auto"><PrivacyPolicy onBack={() => setPolicyView('none')} /></div>}
-      {policyView === 'refund' && <div className="fixed inset-0 z-[120] bg-white overflow-y-auto"><RefundPolicy onBack={() => setPolicyView('none')} /></div>}
+      {policyView === 'privacy' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><PrivacyPolicy onBack={() => setPolicyView('none')} /></div>}
+      {policyView === 'refund' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><RefundPolicy onBack={() => setPolicyView('none')} /></div>}
       {isTelegramInviteOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-6">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 sm:p-6">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="telegram-invite-title"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 text-center shadow-2xl"
           >
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-sky-100 text-sky-500">
               <i className="fa-brands fa-telegram text-3xl" aria-hidden="true"></i>

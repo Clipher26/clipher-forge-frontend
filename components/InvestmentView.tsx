@@ -144,9 +144,9 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen bg-white max-w-md mx-auto pb-20">
+      <div className="flex flex-col min-h-[100dvh] bg-white max-w-md mx-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <header className="bg-primary h-12 flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
-          <button onClick={onBack} className="text-white text-xl p-1">
+          <button onClick={onBack} aria-label="Back" className="-ml-2 flex h-11 w-11 items-center justify-center text-white text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <i className="fa-solid fa-arrow-left"></i>
           </button>
           <h1 className="text-white font-black uppercase italic tracking-tight text-sm">Investment</h1>
@@ -161,9 +161,9 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-white max-w-md mx-auto pb-20">
+    <div className="flex flex-col min-h-[100dvh] bg-white max-w-md mx-auto pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <header className="bg-primary h-12 flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
-        <button onClick={onBack} className="text-white text-xl p-1">
+        <button onClick={onBack} aria-label="Back" className="-ml-2 flex h-11 w-11 items-center justify-center text-white text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           <i className="fa-solid fa-arrow-left"></i>
         </button>
         <h1 className="text-white font-black uppercase italic tracking-tight text-sm">Investment</h1>
@@ -171,31 +171,31 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
       </header>
 
       <div className="px-4 pt-4 pb-3">
-        <div className="grid grid-cols-3 gap-3">
-          <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
-            <p className="text-[9px] text-gray-400 font-black uppercase tracking-wider mb-1">Available Balance</p>
-            <p className="text-lg font-black text-gray-800">${(user?.balance || 0).toFixed(2)}</p>
-            <p className="text-[9px] text-gray-400 mt-1">Usable for trade</p>
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 min-[420px]:gap-3">
+          <div className="min-w-0 rounded-2xl border border-gray-100 bg-gray-50 p-3 min-[420px]:p-4">
+            <p className="mb-1 text-[9px] font-black uppercase tracking-wider text-gray-400">Available Balance</p>
+            <p className="break-all text-base font-black text-gray-800 min-[420px]:text-lg">${(user?.balance || 0).toFixed(2)}</p>
+            <p className="mt-1 text-[9px] text-gray-400">Usable for trade</p>
           </div>
-          <div className="bg-orange-50 rounded-2xl p-4 border border-orange-100">
-            <p className="text-[9px] text-orange-600 font-black uppercase tracking-wider mb-1">Frozen (Locked)</p>
-            <p className="text-lg font-black text-orange-700">${(user?.frozenBalance || 0).toFixed(2)}</p>
-            <p className="text-[9px] text-gray-400 mt-1">Locked by VIP purchases</p>
+          <div className="min-w-0 rounded-2xl border border-orange-100 bg-orange-50 p-3 min-[420px]:p-4">
+            <p className="mb-1 text-[9px] font-black uppercase tracking-wider text-orange-600">Frozen (Locked)</p>
+            <p className="break-all text-base font-black text-orange-700 min-[420px]:text-lg">${(user?.frozenBalance || 0).toFixed(2)}</p>
+            <p className="mt-1 text-[9px] text-gray-400">Locked by VIP purchases</p>
           </div>
-          <div className="bg-green-50 rounded-2xl p-4 border border-green-100">
-            <p className="text-[9px] text-green-600 font-black uppercase tracking-wider mb-1">Unlock Balance</p>
-            <p className="text-lg font-black text-green-700">${(user?.unlockBalance || 0).toFixed(2)}</p>
-            <p className="text-[9px] text-gray-400 mt-1">Used for withdrawals</p>
+          <div className="min-w-0 rounded-2xl border border-green-100 bg-green-50 p-3 min-[420px]:p-4">
+            <p className="mb-1 text-[9px] font-black uppercase tracking-wider text-green-600">Unlock Balance</p>
+            <p className="break-all text-base font-black text-green-700 min-[420px]:text-lg">${(user?.unlockBalance || 0).toFixed(2)}</p>
+            <p className="mt-1 text-[9px] text-gray-400">Used for withdrawals</p>
           </div>
         </div>
       </div>
 
       <div className="px-4 pb-4">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest">VIP Investment Tiers</h2>
           <p className="text-[10px] text-primary font-bold">Buy now &bull; Earn daily</p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
           {tiers.map((tier: VipTier) => {
             const price = Number(tier.price);
             const daily = Number(tier.dailyEarning);
@@ -210,7 +210,7 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
                 key={tier.id}
                 disabled={owned || buying === tier.id || (user?.balance || 0) < price || tierLocked}
                 onClick={() => handleBuy(tier)}
-                className={`relative group bg-white border rounded-2xl p-4 flex flex-col transition-all ${color} hover:shadow-md ${owned ? 'bg-gray-50 opacity-80' : tierLocked ? 'bg-gray-50/60 opacity-90' : ''}`}
+                className={`relative group min-w-0 bg-white border rounded-2xl p-3 min-[380px]:p-4 flex flex-col transition-all ${color} hover:shadow-md ${owned ? 'bg-gray-50 opacity-80' : tierLocked ? 'bg-gray-50/60 opacity-90' : ''}`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex items-center gap-1.5">
@@ -234,12 +234,12 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
                     className="w-full h-24 object-contain rounded-xl bg-gray-50 border border-gray-100"
                   />
                 </div>
-                <div className="flex justify-between items-baseline mb-1">
-                  <span className="text-2xl font-black text-gray-800">${price.toFixed(2)}</span>
-                  <span className="text-[10px] font-black text-gray-400 ml-1">price</span>
+                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span className="break-all text-xl min-[380px]:text-2xl font-black text-gray-800">${price.toFixed(2)}</span>
+                  <span className="text-[10px] font-black text-gray-400">price</span>
                 </div>
-                <div className="flex justify-between items-baseline mb-3">
-                  <span className="text-xl font-black text-positive">+${daily.toFixed(2)} / day</span>
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span className="break-all text-base min-[380px]:text-lg font-black text-positive">+${daily.toFixed(2)} / day</span>
                   <span className="text-[9px] font-bold text-green-600">~{roi}% / 30 days</span>
                 </div>
                 <div className="bg-gray-50/50 rounded-lg p-2 mb-3">
@@ -287,12 +287,12 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
       </div>
 
       <div className="px-4 pb-8">
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="text-xs font-black text-gray-400 uppercase tracking-widest">My Investments</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <p className="text-[10px] text-primary font-bold">{activeInvestment ? 'Active' : 'None'}</p>
             {nextPayoutAt !== null && (
-              <span className="text-[9px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">
+              <span className="break-words text-[9px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">
                 {nextPayoutAt > Date.now()
                   ? `Next payout in ${formatCountdown(nextPayoutAt - Date.now())}`
                   : 'Payout processing…'}
@@ -301,14 +301,14 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="bg-gray-50 rounded-xl p-3 border border-gray-100">
+        <div className="grid grid-cols-1 gap-3 mb-4 min-[380px]:grid-cols-2">
+          <div className="min-w-0 bg-gray-50 rounded-xl p-3 border border-gray-100">
             <p className="text-[9px] text-gray-400 font-black uppercase mb-1">Total Invested</p>
-            <p className="text-sm font-black text-gray-800">${totalFrozen.toFixed(2)}</p>
+            <p className="break-all text-sm font-black text-gray-800">${totalFrozen.toFixed(2)}</p>
           </div>
-          <div className="bg-green-50 rounded-xl p-3 border border-green-100">
+          <div className="min-w-0 bg-green-50 rounded-xl p-3 border border-green-100">
             <p className="text-[9px] text-green-600 font-black uppercase mb-1">Daily Earnings</p>
-            <p className="text-sm font-black text-green-700">+${dailyEarningTotal.toFixed(2)} / day</p>
+            <p className="break-all text-sm font-black text-green-700">+${dailyEarningTotal.toFixed(2)} / day</p>
           </div>
         </div>
 
@@ -325,25 +325,25 @@ const InvestmentView: React.FC<InvestmentViewProps> = ({ user, onBack }) => {
               const nextMs = lastMs + 24 * 60 * 60 * 1000;
               const remaining = nextMs - Date.now();
               return (
-                <div key={inv.id} className="flex items-center justify-between p-3 rounded-xl border border-gray-50 bg-white">
-                  <div className="flex-1">
-                    <p className="text-xs font-black text-gray-800 uppercase">{inv.tierName}</p>
-                    <p className="text-[9px] text-gray-400 mt-0.5">
+                <div key={inv.id} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-gray-50 bg-white">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xs font-black text-gray-800 uppercase">{inv.tierName}</p>
+                    <p className="break-words text-[9px] text-gray-400 mt-0.5">
                       Invested: ${Number(inv.price || 0).toFixed(2)} &bull; Daily: +${Number(inv.dailyEarning || 0).toFixed(2)}
                     </p>
-                    <p className="text-[9px] mt-0.5">
+                    <p className="break-words text-[9px] mt-0.5">
                       <span className={`font-bold ${inv.status === 'Active' ? 'text-green-600' : 'text-gray-400'}`}>
                         {inv.status}
                       </span>{inv.lastPayout ? ` &bull; Last payout: ${new Date(inv.lastPayout).toLocaleDateString()}` : ''}
                     </p>
-                    <p className="text-[9px] text-gray-400">Total earned: ${Number(inv.totalEarned || 0).toFixed(2)}</p>
+                    <p className="break-words text-[9px] text-gray-400">Total earned: ${Number(inv.totalEarned || 0).toFixed(2)}</p>
                     {inv.status === 'Active' && (
-                      <p className="text-[9px] font-bold text-primary mt-0.5">
+                      <p className="break-words text-[9px] font-bold text-primary mt-0.5">
                         {remaining > 0 ? `Next payout in ${formatCountdown(remaining)}` : 'Payout processing…'}
                       </p>
                     )}
                   </div>
-                  <span className={`px-2 py-1 rounded text-[9px] font-bold ${inv.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                  <span className={`shrink-0 px-2 py-1 rounded text-[9px] font-bold ${inv.status === 'Active' ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
                     {inv.status}
                   </span>
                 </div>

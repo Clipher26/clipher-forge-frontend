@@ -125,8 +125,8 @@ const AdminCfMessenger: React.FC = () => {
 
   if (loadingStatus) {
     return (
-      <div className="p-4 space-y-6">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
+      <div className="min-w-0 max-w-full p-3 space-y-4 sm:p-4 sm:space-y-6">
+        <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-4 space-y-4 sm:p-5">
           <div className="text-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-bybit mx-auto"></div>
             <p className="text-gray-500 text-xs mt-2">Checking CF Messenger configuration...</p>
@@ -138,26 +138,24 @@ const AdminCfMessenger: React.FC = () => {
 
   if (!status?.configured) {
     return (
-      <div className="p-4 space-y-6">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
+      <div className="min-w-0 max-w-full p-3 space-y-4 sm:p-4 sm:space-y-6">
+        <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-4 space-y-4 sm:p-5">
           <div className="text-center py-8">
             <i className="fa-solid fa-triangle-exclamation text-red-500 text-4xl mb-3"></i>
-            <h3 className="text-white font-black uppercase italic tracking-wider text-lg">
+            <h3 className="min-w-0 break-words text-white font-black uppercase italic tracking-wider text-lg">
               {status?.error ? 'CF Messenger Status Unavailable' : 'CF Messenger Not Configured'}
             </h3>
-            <p className="text-gray-500 text-xs mt-2 max-w-md mx-auto">
+            <p className="mt-2 mx-auto w-full min-w-0 max-w-md break-words text-gray-500 text-xs">
               {status?.error || 'The CF Messenger bot is not configured. Please set the following environment variables on the server:'}
             </p>
             {!status?.error && (
-              <div className="bg-black/40 border border-white/10 rounded-xl p-4 mt-4 text-left max-w-md mx-auto space-y-2 font-mono text-[10px]">
-                <code className="text-bybit">CF_MESSENGER_BOT_TOKEN</code> - Bot token from <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="text-bybit underline">@BotFather</a>
+              <div className="mt-4 w-full min-w-0 max-w-md mx-auto break-all bg-black/40 border border-white/10 rounded-xl p-4 text-left space-y-2 font-mono text-[10px]">
+                <code className="text-bybit">CF_MESSENGER_BOT_TOKEN</code> - Bot token from <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-bybit underline">@BotFather</a>
                 <br />
                 <code className="text-bybit">CF_MESSENGER_CHAT_ID</code> - Channel/Group chat ID (e.g. <code className="text-gray-400">-1001234567890</code> or <code className="text-gray-400">@channelname</code>)
               </div>
             )}
-            <button onClick={loadStatus} className="mt-4 px-4 py-2 bg-bybit text-black text-[10px] font-black uppercase rounded-xl hover:bg-white transition-all">
-              Retry Check
-            </button>
+            <button type="button" onClick={loadStatus} className="inline-flex min-h-11 w-full items-center justify-center mt-4 px-4 py-2 bg-bybit text-black text-[10px] font-black uppercase rounded-xl hover:bg-white transition-all sm:w-auto">Retry Check</button>
           </div>
         </div>
       </div>
@@ -166,24 +164,22 @@ const AdminCfMessenger: React.FC = () => {
 
   if (status?.configured && !status?.canSend) {
     return (
-      <div className="p-4 space-y-6">
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
+      <div className="min-w-0 max-w-full p-3 space-y-4 sm:p-4 sm:space-y-6">
+        <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-4 space-y-4 sm:p-5">
           <div className="text-center py-8">
             <i className="fa-solid fa-triangle-exclamation text-yellow-500 text-4xl mb-3"></i>
-            <h3 className="text-white font-black uppercase italic tracking-wider text-lg">CF Messenger Cannot Send</h3>
-            <p className="text-gray-500 text-xs mt-2 max-w-md mx-auto">
+            <h3 className="min-w-0 break-words text-white font-black uppercase italic tracking-wider text-lg">CF Messenger Cannot Send</h3>
+            <p className="mt-2 mx-auto w-full min-w-0 max-w-md break-words text-gray-500 text-xs">
               The bot is configured but cannot send messages to the Telegram channel.{' '}
               {status.error && <span className="text-bybit font-bold">({status.error})</span>}
             </p>
-            <div className="bg-black/40 border border-white/10 rounded-xl p-4 mt-4 text-left max-w-md mx-auto space-y-2 font-mono text-[10px]">
+            <div className="mt-4 w-full min-w-0 max-w-md mx-auto break-all bg-black/40 border border-white/10 rounded-xl p-4 text-left space-y-2 font-mono text-[10px]">
               <p className="text-xs text-white font-bold mb-1">Fix:</p>
               <code className="text-bybit block mb-2">1. Add the bot to your Telegram channel/group as an administrator</code>
               <code className="text-bybit block mb-2">2. Verify CF_MESSENGER_CHAT_ID in backend/.env is correct</code>
               <code className="text-bybit block">3. Restart the backend server</code>
             </div>
-            <button onClick={loadStatus} className="mt-4 px-4 py-2 bg-bybit text-black text-[10px] font-black uppercase rounded-xl hover:bg-white transition-all">
-              Retry Check
-            </button>
+            <button type="button" onClick={loadStatus} className="inline-flex min-h-11 w-full items-center justify-center mt-4 px-4 py-2 bg-bybit text-black text-[10px] font-black uppercase rounded-xl hover:bg-white transition-all sm:w-auto">Retry Check</button>
           </div>
         </div>
       </div>
@@ -198,15 +194,16 @@ const AdminCfMessenger: React.FC = () => {
   ];
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="min-w-0 max-w-full p-3 space-y-4 sm:p-4 sm:space-y-6">
       {/* Tab Navigation */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-1">
-        <div className="flex gap-1 overflow-x-auto no-scrollbar" role="tablist">
+      <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-1 sm:p-2">
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="tablist" aria-label="CF Messenger message types">
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
               onClick={() => { setActiveTab(tab.id); setFeedback(null); }}
-              className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all whitespace-nowrap flex items-center gap-1.5 ${
+              className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 break-words rounded-xl px-2 py-2 text-center text-[10px] font-black uppercase tracking-widest transition-all ${
                 activeTab === tab.id
                   ? 'bg-bybit text-black shadow-lg'
                   : 'text-white/60 hover:text-white hover:bg-white/5'
@@ -214,7 +211,7 @@ const AdminCfMessenger: React.FC = () => {
               role="tab"
               aria-selected={activeTab === tab.id}
             >
-              <i className={`fa-solid ${tab.icon} text-xs`}></i>
+              <i className={`fa-solid ${tab.icon} shrink-0 text-xs`}></i>
               {tab.label}
             </button>
           ))}
@@ -222,13 +219,13 @@ const AdminCfMessenger: React.FC = () => {
       </div>
 
       {/* Forms */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4 animate-in fade-in duration-300">
-        <div>
-          <h3 className="text-white font-black uppercase italic tracking-tighter text-lg">
+      <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-4 space-y-4 animate-in fade-in duration-300 sm:p-5">
+        <div className="min-w-0">
+          <h3 className="break-words text-white font-black uppercase italic tracking-tighter text-lg">
             <i className={`fa-solid ${tabs.find(t => t.id === activeTab)?.icon} text-bybit mr-2`}></i>
             {tabs.find(t => t.id === activeTab)?.label}
           </h3>
-          <p className="text-[10px] text-gray-500 font-bold uppercase mt-1">
+          <p className="break-words text-[10px] text-gray-500 font-bold uppercase mt-1">
             {activeTab === 'BROADCAST' && 'Send a general announcement to the Telegram channel.'}
             {activeTab === 'COUNTDOWN' && 'Send a signal countdown timer (auto-updates in channel).'}
             {activeTab === 'UPDATE' && 'Announce a new feature/update with optional link.'}
@@ -245,7 +242,7 @@ const AdminCfMessenger: React.FC = () => {
                 onChange={(e) => setBroadcastMessage(e.target.value)}
                 rows={5}
                 placeholder={'Enter your broadcast message here... (HTML supported: <b>, <i>, <code>, <a href="">)'}
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
               />
               <p className="text-[9px] text-gray-600 mt-1">Supports basic HTML: bold, italic, code, links. Max ~4000 chars.</p>
             </div>
@@ -260,24 +257,25 @@ const AdminCfMessenger: React.FC = () => {
                 value={signalName}
                 onChange={(e) => setSignalName(e.target.value)}
                 placeholder="e.g. BTCUSDT LONG, ETHUSDT SHORT"
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
               />
             </div>
             <div>
               <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Seconds Remaining</label>
-              <div className="flex items-center gap-3 mt-1">
+              <div className="mt-1 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-center">
                 <input
                   type="number"
                   value={secondsRemaining}
                   onChange={(e) => setSecondsRemaining(Math.max(0, parseInt(e.target.value) || 0))}
                   min="0"
-                  className="w-32 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
+                  inputMode="numeric"
+                  className="w-full min-w-0 max-w-full min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
                 />
-                <div className="flex gap-2">
-                  <button onClick={() => setSecondsRemaining(600)} className="px-3 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">10 min</button>
-                  <button onClick={() => setSecondsRemaining(300)} className="px-3 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">5 min</button>
-                  <button onClick={() => setSecondsRemaining(60)} className="px-3 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">1 min</button>
-                  <button onClick={() => setSecondsRemaining(30)} className="px-3 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">30 sec</button>
+                <div className="grid min-w-0 grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+                  <button type="button" onClick={() => setSecondsRemaining(600)} className="min-h-11 w-full min-w-0 px-2 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">10 min</button>
+                  <button type="button" onClick={() => setSecondsRemaining(300)} className="min-h-11 w-full min-w-0 px-2 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">5 min</button>
+                  <button type="button" onClick={() => setSecondsRemaining(60)} className="min-h-11 w-full min-w-0 px-2 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">1 min</button>
+                  <button type="button" onClick={() => setSecondsRemaining(30)} className="min-h-11 w-full min-w-0 px-2 py-2 bg-white/10 text-white rounded-xl text-[9px] font-black uppercase hover:bg-white/20">30 sec</button>
                 </div>
               </div>
               <p className="text-[9px] text-gray-600 mt-1">
@@ -295,7 +293,7 @@ const AdminCfMessenger: React.FC = () => {
                 value={updateTitle}
                 onChange={(e) => setUpdateTitle(e.target.value)}
                 placeholder="e.g. New VIP Tier Added, Trading Fee Reduced"
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
               />
             </div>
             <div>
@@ -305,7 +303,7 @@ const AdminCfMessenger: React.FC = () => {
                 onChange={(e) => setUpdateDescription(e.target.value)}
                 rows={4}
                 placeholder="Describe the update... (HTML supported)"
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
               />
             </div>
             <div>
@@ -314,7 +312,7 @@ const AdminCfMessenger: React.FC = () => {
                 value={updateUrl}
                 onChange={(e) => setUpdateUrl(e.target.value)}
                 placeholder="https://app.clipherforge.com/updates"
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
               />
               <p className="text-[9px] text-gray-600 mt-1">Add a "View Details" button linking to this URL.</p>
             </div>
@@ -330,7 +328,7 @@ const AdminCfMessenger: React.FC = () => {
                 onChange={(e) => setMaintenanceMessage(e.target.value)}
                 rows={4}
                 placeholder="e.g. Database migration in progress. Trading may be temporarily unavailable."
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40 resize-none"
               />
             </div>
             <div>
@@ -339,19 +337,20 @@ const AdminCfMessenger: React.FC = () => {
                 value={estimatedDuration}
                 onChange={(e) => setEstimatedDuration(e.target.value)}
                 placeholder="e.g. 30 minutes, 2 hours, Tomorrow 02:00 WAT"
-                className="mt-1 w-full bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
+                className="mt-1 w-full min-w-0 min-h-11 bg-black/40 border border-white/10 rounded-xl py-3 px-4 text-white text-sm outline-none focus:border-bybit/40"
               />
             </div>
           </div>
         )}
 
         {feedback && (
-          <div className={`text-xs font-bold px-3 py-2 rounded-lg ${feedback.ok ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+          <div className={`min-w-0 break-words text-xs font-bold px-3 py-2 rounded-lg ${feedback.ok ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
             {feedback.text}
           </div>
         )}
 
         <button
+          type="button"
           onClick={
             activeTab === 'BROADCAST' ? handleBroadcast :
             activeTab === 'COUNTDOWN' ? handleCountdown :
@@ -359,36 +358,36 @@ const AdminCfMessenger: React.FC = () => {
             handleMaintenance
           }
           disabled={sending}
-          className="w-full bg-bybit text-black py-3 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-white transition-all disabled:opacity-50"
+          className="w-full min-w-0 min-h-11 bg-bybit text-black py-3 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-white transition-all disabled:opacity-50"
         >
           {sending ? 'Sending...' : `Send ${tabs.find(t => t.id === activeTab)?.label}`}
         </button>
       </div>
 
       {/* Preview / Example Messages */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-        <h4 className="text-white font-black uppercase text-xs tracking-widest mb-4">Message Preview Examples</h4>
-        <div className="space-y-3 text-[10px] text-gray-400">
-          <div className="bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
+      <div className="min-w-0 bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5">
+        <h4 className="break-words text-white font-black uppercase text-xs tracking-widest mb-4">Message Preview Examples</h4>
+        <div className="min-w-0 space-y-3 text-[10px] text-gray-400">
+          <div className="min-w-0 break-words bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
 {`📢 <b>Admin Broadcast</b>
 
 Your broadcast message here...`}
           </div>
-          <div className="bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
+          <div className="min-w-0 break-words bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
 {`⏳ <b>Signal Countdown: BTCUSDT LONG</b>
 
 Time remaining: <b>5m 0s</b>
 
 <i>Auto-update</i>`}
           </div>
-          <div className="bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
+          <div className="min-w-0 break-words bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
 {`🔔 <b>New Update: New VIP Tier Added</b>
 
 VIP7 with 15% daily returns is now available.
 
 <a href="https://app.clipherforge.com/vip">View Details</a>`}
           </div>
-          <div className="bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
+          <div className="min-w-0 break-words bg-black/30 border border-white/5 rounded-xl p-3 font-mono whitespace-pre-wrap">
 {`🔧 <b>Maintenance Notice</b>
 
 Database migration in progress. Trading may be temporarily unavailable.

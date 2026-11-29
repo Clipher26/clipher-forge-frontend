@@ -90,22 +90,22 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-white animate-in fade-in duration-500">
-      <header className="bg-gold-metallic h-12 flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
-        <button onClick={onBack} className="text-white text-xl">
+    <div className="flex flex-col h-[100dvh] min-h-0 bg-white animate-in fade-in duration-500">
+      <header className="bg-gold-metallic h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
+        <button onClick={onBack} aria-label="Back" className="flex h-11 w-11 items-center justify-center text-white text-xl">
           <i className="fa-solid fa-arrow-left"></i>
         </button>
         <h1 className="text-white font-bold text-sm tracking-tight uppercase italic">Sign up</h1>
-        <div className="w-6"></div>
+        <div className="w-11"></div>
       </header>
 
-      <div className="flex-1 flex flex-col items-center px-8 pt-12 overflow-y-auto pb-12">
-        <div className="mb-10">
-          <div className="relative w-32 h-32">
+      <div className="min-h-0 flex-1 overflow-y-auto flex flex-col items-center px-4 sm:px-8 pt-8 sm:pt-12 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+        <div className="mb-6 sm:mb-10">
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32">
             <div className="absolute inset-0 rounded-full border-[3px] border-gold-dark opacity-40"></div>
             <div className="absolute inset-1.5 rounded-full border-[3px] border-gold shadow-[0_0_15px_rgba(212,175,55,0.4)]"></div>
             <div className="absolute inset-3 rounded-full bg-gold-gradient shadow-inner flex items-center justify-center border border-white/20">
-              <span className="text-6xl font-black text-[#5c4014] tracking-tighter drop-shadow-md select-none">CF</span>
+              <span className="text-5xl sm:text-6xl font-black text-[#5c4014] tracking-tighter drop-shadow-md select-none">CF</span>
             </div>
           </div>
         </div>
@@ -143,17 +143,17 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
             className="w-full bg-[#f8f9fa] border-none rounded-md py-4 px-6 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-gold outline-none transition-all"
           />
 
-          {hcaptchaSiteKey && <div ref={captchaRef} className="flex justify-center py-1" />}
-          {error && <p className="text-xs text-red-600 text-center font-bold mt-2">{error}</p>}
+          {hcaptchaSiteKey && <div ref={captchaRef} className="flex w-full justify-center overflow-x-auto py-1" />}
+          {error && <p className="break-words text-xs text-red-600 text-center font-bold mt-2">{error}</p>}
 
-          <label className="flex items-center gap-2 text-xs text-gray-600">
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="h-5 w-5 shrink-0" />
             <span>I agree to the</span>
-            <button type="button" onClick={onViewPrivacy} className="text-primary font-bold hover:underline">
+            <button type="button" onClick={onViewPrivacy} className="inline-flex min-h-11 items-center text-primary font-bold hover:underline">
               Privacy Policy
             </button>
             <span>and</span>
-            <button type="button" onClick={onViewRefund} className="text-primary font-bold hover:underline">
+            <button type="button" onClick={onViewRefund} className="inline-flex min-h-11 items-center text-primary font-bold hover:underline">
               Refund Policy
             </button>
           </label>

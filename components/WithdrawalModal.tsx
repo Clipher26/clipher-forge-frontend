@@ -251,8 +251,8 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4">
       <div className="absolute inset-0 bg-black/90 backdrop-blur-xl" onClick={onClose}></div>
-      <div className="relative bg-white w-full h-full md:max-w-md md:h-auto md:rounded-3xl overflow-hidden shadow-2xl animate-in fade-in duration-300 flex flex-col">
-        <header className="bg-primary h-14 flex items-center px-4 shrink-0 shadow-sm">
+      <div className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl animate-in fade-in duration-300 md:h-auto md:max-h-[90dvh] md:max-w-md md:rounded-3xl">
+        <header className="flex min-h-[3.5rem] shrink-0 items-center bg-primary px-4 pt-[env(safe-area-inset-top)] shadow-sm">
           <button
             onClick={() => {
               if (step === 'PIN') setStep('AMOUNT');
@@ -266,7 +266,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
           <h2 className="ml-4 text-white font-black text-sm tracking-tight uppercase italic">Withdraw</h2>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
           {step === 'BLOCKED' && (
             <div className="py-12 flex flex-col items-center text-center space-y-6">
               <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center">
@@ -356,9 +356,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                     <span className="text-[10px] text-gray-400 font-black uppercase">Network</span>
                     <span className="text-[10px] font-black text-green-600">USDT · {chain}</span>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] text-gray-400 font-black uppercase">Wallet</span>
-                    <code className="text-[10px] font-mono text-gray-600 max-w-[180px] truncate">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="shrink-0 text-[10px] text-gray-400 font-black uppercase">Wallet</span>
+                    <code title={address} className="min-w-0 break-all text-right text-[10px] font-mono text-gray-600">
                       {address}
                     </code>
                   </div>
@@ -435,9 +435,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                   <span className="text-gray-500">Method</span>
                   <span className="font-bold text-gray-600">USDT · {chain}</span>
                 </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-gray-500">Destination</span>
-                  <code className="font-mono text-gray-600 text-[10px] max-w-[160px] truncate">{address}</code>
+                <div className="flex items-start justify-between gap-3 text-xs">
+                  <span className="shrink-0 text-gray-500">Destination</span>
+                  <code title={address} className="min-w-0 break-all text-right font-mono text-gray-600 text-[10px]">{address}</code>
                 </div>
               </div>
               <div className="space-y-2">
@@ -496,9 +496,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                     <span className="text-gray-500">Method</span>
                     <span className="font-bold text-gray-600">USDT · {pendingWithdrawal.chain}</span>
                   </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-500">Destination</span>
-                    <code className="font-mono text-gray-600 text-[10px] max-w-[160px] truncate">{pendingWithdrawal.address}</code>
+                  <div className="flex items-start justify-between gap-3 text-xs">
+                    <span className="shrink-0 text-gray-500">Destination</span>
+                    <code title={pendingWithdrawal.address} className="min-w-0 break-all text-right font-mono text-gray-600 text-[10px]">{pendingWithdrawal.address}</code>
                   </div>
                 </div>
               )}
@@ -590,14 +590,14 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                   <span className="text-[10px] text-gray-400 uppercase font-black">Method</span>
                   <span className="text-[10px] font-black text-green-600">USDT · {chain}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="text-[10px] text-gray-400 uppercase font-black">Status</span>
-                  <span className="text-[10px] font-black text-yellow-600">Pending Admin Approval (1-48 hrs)</span>
+                  <span className="min-w-0 break-words text-right text-[10px] font-black text-yellow-600">Pending Admin Approval (1-48 hrs)</span>
                 </div>
                 {withdrawalCode && (
-                  <div className="flex justify-between">
-                    <span className="text-[10px] text-gray-400 uppercase font-black">Auth Code</span>
-                    <code className="text-[10px] font-black text-primary tracking-widest">{withdrawalCode}</code>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="shrink-0 text-[10px] text-gray-400 uppercase font-black">Auth Code</span>
+                    <code title={withdrawalCode} className="min-w-0 break-all text-right text-[10px] font-black text-primary tracking-widest">{withdrawalCode}</code>
                   </div>
                 )}
               </div>
@@ -612,14 +612,14 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         </div>
 
         {step === 'AMOUNT' && (
-          <div className="p-6 bg-white border-t border-gray-50 shrink-0 space-y-3">
+          <div className="shrink-0 space-y-2 border-t border-gray-50 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:space-y-3 sm:px-6 sm:py-4 md:py-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             {blockReason && (
               <p className="text-[11px] text-red-600 font-bold text-center leading-relaxed">{blockReason}</p>
             )}
             <button
               onClick={handleRequestWithdrawal}
               disabled={!parsedAmount || parsedAmount < MIN_WITHDRAWAL}
-              className="w-full bg-primary text-white py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-40 shadow-md"
+              className="w-full bg-primary text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-40 shadow-md"
             >
               Continue
             </button>
@@ -627,7 +627,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         )}
 
         {step === 'PIN' && (
-          <div className="p-6 bg-white border-t border-gray-50 shrink-0 space-y-3">
+          <div className="shrink-0 space-y-2 border-t border-gray-50 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:space-y-3 sm:px-6 sm:py-4 md:py-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <button
               onClick={handlePinConfirm}
               disabled={isProcessing}
@@ -645,7 +645,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         )}
 
         {step === 'OTP_VERIFY' && (
-          <div className="p-6 bg-white border-t border-gray-50 shrink-0 space-y-3">
+          <div className="shrink-0 space-y-2 border-t border-gray-50 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:space-y-3 sm:px-6 sm:py-4 md:py-6 md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <button
               onClick={handleVerifyOtp}
               disabled={otpVerifying || otpCode.trim().length !== 6}

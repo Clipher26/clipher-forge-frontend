@@ -34,10 +34,18 @@ const AdminAuthModal: React.FC<AdminAuthModalProps> = ({ isOpen, onClose, onSucc
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4">
       <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose}></div>
-      <div className="relative bg-[#0a0a0c] border-2 border-red-500/30 w-full max-sm rounded-2xl p-8 shadow-[0_0_50px_rgba(239,68,68,0.2)] animate-in zoom-in-95">
-        <div className="text-center mb-8">
+      <div className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl border-2 border-red-500/30 bg-[#0a0a0c] shadow-[0_0_50px_rgba(239,68,68,0.2)] animate-in zoom-in-95 md:max-h-[90dvh]">
+        <button
+          onClick={onClose}
+          aria-label="Close admin authentication"
+          className="absolute right-3 top-3 z-10 p-2 text-gray-500 hover:text-white"
+        >
+          <i className="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8">
+        <div className="text-center mb-4 sm:mb-6 md:mb-8">
           <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
             <i className="fa-solid fa-user-shield text-3xl text-red-500"></i>
           </div>
@@ -74,20 +82,21 @@ const AdminAuthModal: React.FC<AdminAuthModalProps> = ({ isOpen, onClose, onSucc
           </div>
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 p-2 rounded animate-shake">
-              <p className="text-[9px] text-red-500 font-bold uppercase text-center italic leading-tight">{error}</p>
+              <p className="text-[9px] text-red-500 font-bold uppercase text-center italic leading-tight break-words">{error}</p>
             </div>
           )}
           
           <button 
             onClick={handleLogin}
-            className="w-full bg-red-600 text-white py-4 rounded-lg font-black uppercase tracking-widest hover:bg-red-500 active:scale-95 transition-all mt-4 shadow-lg shadow-red-600/20"
+            className="w-full bg-red-600 text-white py-3 sm:py-4 rounded-lg font-black uppercase tracking-widest hover:bg-red-500 active:scale-95 transition-all mt-4 shadow-lg shadow-red-600/20"
           >
             Initiate Override
           </button>
         </div>
 
-        <div className="mt-8 text-center">
+        <div className="mt-4 sm:mt-6 md:mt-8 text-center">
           <p className="text-[8px] text-gray-600 font-black uppercase tracking-widest">Global Administrative Protocol v2.1</p>
+        </div>
         </div>
       </div>
     </div>
