@@ -3,6 +3,7 @@ import { User } from '../types';
 import api from '../api';
 import { getSupabase } from '../supabase';
 import { fetchConfig, getConfig } from '../config';
+import { createLoginAttempt, safelyReportLoginAttempt } from '../authAudit';
 
 interface SignUpPageProps {
   onBack: () => void;
@@ -58,6 +59,7 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
     if (!agreed) { setError('You must agree to the policies'); return; }
     if (hcaptchaSiteKey && !captchaToken) { setError('Please complete the captcha'); return; }
 
+    const attempt = await createLoginAttempt(em, 'signup');
     setError('');
     setLoading(true);
     try {
@@ -71,6 +73,7 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
       if (session?.access_token && session?.refresh_token) {
         try { await getSupabase().auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }); } catch {}
         const me = await api.get('/api/auth/me');
+        await safelyReportLoginAttempt({ ...attempt, status: 'success', failureReason: undefined }, session.access_token);
         onSuccess({ ...me.data, balance: Number(me.data?.balance) || 0 } as User);
         return;
       }

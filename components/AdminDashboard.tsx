@@ -7,6 +7,7 @@ import AdminWithdrawals from './AdminWithdrawals';
 import AdminSignalPanel from './AdminSignalPanel';
 import AdminInvestments from './AdminInvestments';
 import AdminCfMessenger from './AdminCfMessenger';
+import AdminSessions from './AdminSessions';
 
 interface AdminDashboardProps {
   isOpen: boolean;
@@ -66,7 +67,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<AdminTab>('USERS');
   const [isEditingWallet, setIsEditingWallet] = useState(false);
   const [tempWallet, setTempWallet] = useState(adminWalletAddress);
-  const [sessions, setSessions] = useState<any[]>([]);
   const [withdrawalAuths, setWithdrawalAuths] = useState<WithdrawalRow[]>([]);
   const [creditUserId, setCreditUserId] = useState('');
   const [creditAmount, setCreditAmount] = useState('');
@@ -95,19 +95,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     if (activeTab === 'WD_AUTH' || activeTab === 'WITHDRAWALS') loadWithdrawalAuths();
     if (activeTab === 'SALARY') loadSalary();
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (activeTab === 'SESSIONS') {
-      const fetchSessions = async () => {
-        try {
-          const res = await fetch('/api/admin/sessions');
-          const data = await res.json();
-          setSessions(Array.isArray(data) ? data : []);
-        } catch (e) {}
-      };
-      fetchSessions();
-    }
   }, [activeTab]);
 
   if (!isOpen) return null;
@@ -572,32 +559,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </table>
           </div>
         )}
-        {activeTab === 'SESSIONS' && (
-          <div className="p-3 sm:p-4 overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
-              <thead>
-                <tr className="text-[10px] text-gray-500 uppercase font-black tracking-widest border-b border-white/10">
-                  <th className="sticky left-0 z-30 min-w-[150px] max-w-[220px] bg-[#0a0a0c] pb-4 pl-2 border-r border-white/10">User ID</th>
-                  <th className="pb-4">IP Address</th>
-                  <th className="pb-4">Device</th>
-                  <th className="pb-4">Last Active</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {sessions.map(s => (
-                  <tr key={s.id} className="group hover:bg-white/5">
-                    <td className="sticky left-0 z-10 min-w-[150px] max-w-[220px] bg-[#0a0a0c] group-hover:bg-[#151518] py-4 pl-2 border-r border-white/10">
-                      <p className="break-all text-white text-xs font-mono">{s.userId}</p>
-                    </td>
-                    <td className="py-4 text-white text-xs font-mono break-all">{s.ipAddress}</td>
-                    <td className="py-4 text-white text-xs break-words">{s.deviceType}</td>
-                    <td className="py-4 text-white text-xs break-words">{new Date(s.lastActive).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {activeTab === 'SESSIONS' && <AdminSessions />}
       </div>
 
       <footer className="shrink-0 border-t border-white/5 bg-black px-2 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center sm:px-4 sm:py-4">

@@ -3,6 +3,13 @@ import { User } from '../types';
 import { getSupabase } from '../supabase';
 import api from '../api';
 import { fetchConfig, getConfig } from '../config';
+import {
+  createLoginAttempt,
+  getLoginFailureReason,
+  safelyFinalizeLoginAttempt,
+  LoginAttemptReport,
+  LoginAttemptStage,
+} from '../authAudit';
 
 interface LoginPageProps {
   onBack: () => void;
@@ -21,6 +28,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   const [mfaChallengeId, setMfaChallengeId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
   const [pendingSession, setPendingSession] = useState<any>(null);
+  const attemptRef = useRef<LoginAttemptReport | null>(null);
   const [captchaToken, setCaptchaToken] = useState('');
   const captchaRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<any>(null);
@@ -63,26 +71,54 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
     if (!em || !em.includes('@')) { setError('Please enter a valid email address'); return; }
     if (!password) { setError('Please enter your password'); return; }
     if (hcaptchaSiteKey && !captchaToken) { setError('Please complete the captcha'); return; }
+    const context = await createLoginAttempt(em);
+    attemptRef.current = null;
+    let authSession: any = null;
     setIsLoading(true);
     setError('');
     try {
-      const { data, error: aerr } = await getSupabase().auth.signInWithPassword({ email: em, password, options: { captchaToken } as any });
-      if (aerr) throw aerr;
+      const response = await api.post('/api/auth/login', {
+        email: em,
+        password,
+        captchaToken,
+        deviceFingerprint: context.deviceFingerprint,
+        deviceType: context.deviceType,
+        browser: context.browser,
+        os: context.os,
+        timezone: context.timezone,
+      });
+      authSession = response.data?.session ?? null;
+      if (!response.data?.attemptId || !authSession?.access_token) throw new Error('Login response is incomplete');
+      const attempt: LoginAttemptReport = { ...context, id: String(response.data.attemptId) };
+      attemptRef.current = attempt;
+      const { error: sessionError } = await getSupabase().auth.setSession({
+        access_token: authSession.access_token,
+        refresh_token: authSession.refresh_token,
+      });
+      if (sessionError) throw sessionError;
       // MFA enforcement: if a verified TOTP factor exists, Supabase returns an AAL1 session and we
       // must challenge + verify before completing sign-in. (listFactors() only returns verified factors.)
       const { data: factors } = await getSupabase().auth.mfa.listFactors();
       const factorId = factors?.totp?.[0]?.id;
       if (factorId) {
+        attempt.stage = 'mfa';
+        await safelyFinalizeLoginAttempt({ ...attempt, status: 'pending', stage: 'mfa' }, authSession.access_token);
         const { data: challenge, error: ce } = await getSupabase().auth.mfa.challenge({ factorId });
         if (ce) throw ce;
         setMfaFactorId(factorId);
         setMfaChallengeId(challenge.id);
         setMfaCode('');
-        setPendingSession(data?.session ?? null);
+        setPendingSession(authSession);
         return;
       }
-      await completeLogin(data?.session ?? null);
+      await completeLogin(authSession, attempt, 'password');
     } catch (e: any) {
+      if (attemptRef.current && authSession?.access_token) {
+        await safelyFinalizeLoginAttempt(
+          { ...attemptRef.current, status: 'failed', failureReason: getLoginFailureReason(e) },
+          authSession.access_token,
+        );
+      }
       const status = e?.response?.status;
       const msg = e?.response?.data?.message || e?.message || '';
       if (status === 429) setError(msg || 'Too many login attempts. Please wait and try again.');
@@ -95,11 +131,14 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   };
 
   // Shared tail of sign-in: persist the Supabase session in the browser client, then load the profile.
-  const completeLogin = async (session: any) => {
+  const completeLogin = async (session: any, attempt: LoginAttemptReport, stage: LoginAttemptStage) => {
     if (session?.access_token && session?.refresh_token) {
-      try { await getSupabase().auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }); } catch {}
+      const { error: sessionError } = await getSupabase().auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+      if (sessionError) throw sessionError;
     }
     const me = await api.get('/api/auth/me');
+    await safelyFinalizeLoginAttempt({ ...attempt, status: 'success', stage, failureReason: undefined }, session?.access_token);
+    attemptRef.current = null;
     onLoginSuccess({ ...me.data, balance: Number(me.data?.balance) || 0 } as User);
   };
 
@@ -110,20 +149,50 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
     setIsLoading(true);
     setError('');
     try {
-      const { error: ve } = await getSupabase().auth.mfa.verify({ factorId: mfaFactorId, challengeId: mfaChallengeId, code: mfaCode.trim() });
+      const { data: verified, error: ve } = await getSupabase().auth.mfa.verify({ factorId: mfaFactorId, challengeId: mfaChallengeId, code: mfaCode.trim() });
       if (ve) {
+        if (attemptRef.current) {
+          await safelyFinalizeLoginAttempt(
+            { ...attemptRef.current, status: 'failed', stage: 'mfa', failureReason: getLoginFailureReason(ve) },
+            pendingSession?.access_token,
+          );
+        }
         setError(/invalid|expired|token/i.test(ve.message) ? 'Invalid or expired code. Check your authenticator app and try again.' : ve.message);
         // The challenge is single-use; start a fresh one for the retry.
         const { data: ch, error: ce } = await getSupabase().auth.mfa.challenge({ factorId: mfaFactorId });
         if (!ce && ch?.id) setMfaChallengeId(ch.id);
         return;
       }
-      await completeLogin(pendingSession);
+      if (!attemptRef.current) return;
+      const verifiedSession = (verified as unknown as { session?: any })?.session;
+      await completeLogin(verifiedSession || pendingSession, attemptRef.current, 'mfa');
     } catch (e: any) {
+      if (attemptRef.current) {
+        await safelyFinalizeLoginAttempt(
+          { ...attemptRef.current, status: 'failed', stage: 'mfa', failureReason: getLoginFailureReason(e) },
+          pendingSession?.access_token,
+        );
+      }
       setError(e?.response?.data?.message || e?.message || 'MFA verification failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const cancelMfa = () => {
+    if (attemptRef.current) {
+      void safelyFinalizeLoginAttempt(
+        { ...attemptRef.current, status: 'blocked', stage: 'mfa', failureReason: 'mfa_cancelled' },
+        pendingSession?.access_token,
+      );
+    }
+    attemptRef.current = null;
+    setPendingSession(null);
+    void getSupabase().auth.signOut();
+    setMfaFactorId(null);
+    setMfaChallengeId(null);
+    setMfaCode('');
+    setError('');
   };
 
   const handleForgotPassword = async () => {
@@ -194,7 +263,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
                   {isLoading ? <><i className="fa-solid fa-spinner animate-spin"></i> Verifying...</> : 'Verify code'}
                 </button>
                 <button
-                  onClick={() => { setMfaFactorId(null); setMfaChallengeId(null); setMfaCode(''); setError(''); }}
+                  type="button"
+                  onClick={cancelMfa}
                   className="inline-flex min-h-11 items-center text-gray-500 font-bold text-sm uppercase py-2"
                 >
                   Use a different account
