@@ -135,7 +135,17 @@ const RechargeModal: React.FC<RechargeModalProps> = ({ isOpen, onClose, onSucces
     if (!amt || amt <= 0) { setError('Enter amount'); return; }
     if (!receiptBase64) { setError('Please upload your payment receipt and send it to the Telegram receipt bot for approval.'); return; }
     try {
-      await api.post('/api/recharge/submit', { amount: amt, method, chain: method === 'USDT' ? chain : undefined, address: method === 'USDT' ? assignedAddress : undefined, bank: method === 'NGN' ? assignedBank : undefined, ngnAmount: method === 'NGN' ? parseFloat(ngnAmount||'0') : undefined, receiptBase64, receiptName, receiptType });
+      const payload = {
+        amount: amt,
+        method,
+        ...(method === 'USDT'
+          ? { chain, address: assignedAddress }
+          : { bank: assignedBank, ngnAmount: parseFloat(ngnAmount || '0') }),
+        receiptBase64,
+        receiptName,
+        receiptType,
+      };
+      await api.post('/api/recharge/submit', payload);
       setStep('SENT');
     } catch (e: any) {
       setError(e?.response?.data?.message || 'Failed to submit deposit. Please try again.');
