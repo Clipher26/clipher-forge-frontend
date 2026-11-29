@@ -18,6 +18,7 @@ interface AssetModalProps {
 const TRANSACTION_LABELS: Record<string, string> = {
   vip_daily_earning: 'Daily VIP Earning',
   vip_purchase: 'VIP Purchase',
+  vip_expiration_release: 'VIP Principal Released',
   deposit: 'Deposit',
   deposit_request: 'Deposit Request',
   withdrawal: 'Withdrawal',
@@ -261,6 +262,9 @@ const AssetModal: React.FC<AssetModalProps> = ({ isOpen, onClose, user, transact
                             ${Number(trade.amount||0).toFixed(2)}
                           </p>
                         </div>
+                        {trade.lossReason && (
+                          <p className="mt-2 text-[10px] font-bold text-negative">{trade.lossReason}</p>
+                        )}
                      </div>
                    ))}
                   {trades.length === 0 && (

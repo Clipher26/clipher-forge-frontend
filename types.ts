@@ -42,9 +42,18 @@ export interface TradeRecord {
   amount: number;
   entryPrice: string;
   status: 'Settled' | 'Pending' | 'Lost';
+  lossReason?: string | null;
   time?: string;
   createdAt?: string;
   timestamp?: number;
+}
+
+export interface TradeSubmissionResult {
+  orderId: string;
+  period: string;
+  settlesAt: string;
+  multipleEntry?: boolean;
+  lossReason?: string | null;
 }
 
 export interface SignalRecord {
@@ -150,6 +159,9 @@ export interface Investment {
   status: 'Active' | 'Cancelled' | 'Expired';
   frozenAt?: string;
   lastPayout?: string;
+  nextPayoutAt?: string | null;
+  expiresAt?: string;
+  isActive?: boolean;
   totalEarned?: string;
   createdAt?: string;
 }

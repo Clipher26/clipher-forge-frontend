@@ -1,23 +1,34 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { TickerData, User } from '../types';
+import { TickerData, TradeSubmissionResult, User } from '../types';
 import api from '../api';
+
+const getRemainingSeconds = (settlesAt: string) => Math.max(0, Math.ceil((new Date(settlesAt).getTime() - Date.now()) / 1000));
+
+const formatCountdown = (totalSeconds: number) => {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+};
 
 interface TradeViewProps {
   symbol: string;
   ticker: TickerData | null;
   onBack: () => void;
   user?: User | null;
-  onPlaceTrade?: (symbol: string, direction: 'CALL' | 'PUT', amount: number, price: string, yieldRate: number, period: string, signalId?: string) => Promise<void>;
+  onPlaceTrade?: (symbol: string, direction: 'CALL' | 'PUT', amount: number, price: string, yieldRate: number, period: string, signalId?: string) => Promise<TradeSubmissionResult | void>;
+  onViewHistory?: () => void;
   activeSignal?: any;
 }
 
-const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onPlaceTrade, activeSignal }) => {
+const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onPlaceTrade, onViewHistory, activeSignal }) => {
   const [tradeAmount, setTradeAmount] = useState('');
   const [tradeDirection, setTradeDirection] = useState<'CALL' | 'PUT'>('CALL');
   const [selectedPeriod, setSelectedPeriod] = useState<{ label: string; yield: number }>({ label: '60 S', yield: 0.30 });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resettling, setResettling] = useState(false);
+  const [submittedTrade, setSubmittedTrade] = useState<TradeSubmissionResult | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
 
   const handleResettle = async () => {
     setResettling(true);
@@ -47,6 +58,14 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
     const found = periods.find(x => x.label.replace(/\s+/g,'').toLowerCase() === p || x.label.toLowerCase().startsWith(p));
     if (found) setSelectedPeriod(found);
   }, [sigActive, activeSignal?.id]);
+
+  useEffect(() => {
+    if (!submittedTrade) return;
+    const updateCountdown = () => setRemainingSeconds(getRemainingSeconds(submittedTrade.settlesAt));
+    updateCountdown();
+    const interval = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(interval);
+  }, [submittedTrade]);
 
   const currentPrice = ticker?.lastPrice || '0.00';
   
@@ -78,7 +97,11 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
     setIsSubmitting(true);
     try {
       if (onPlaceTrade) {
-        await onPlaceTrade(symbol, tradeDirection, moneyValue, currentPrice, selectedPeriod.yield, selectedPeriod.label, sigActive ? activeSignal?.id : undefined);
+        const result = await onPlaceTrade(symbol, tradeDirection, moneyValue, currentPrice, selectedPeriod.yield, selectedPeriod.label, sigActive ? activeSignal?.id : undefined);
+        if (result) {
+          setRemainingSeconds(getRemainingSeconds(result.settlesAt));
+          setSubmittedTrade(result);
+        }
       }
       setTradeAmount('');
     } catch (e) {
@@ -103,12 +126,55 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
         </div>
       </header>
 
+      {submittedTrade && (
+        <div className="absolute inset-x-0 bottom-0 top-14 z-20 flex flex-col items-center justify-center bg-white px-6 text-center" aria-live="polite">
+          {remainingSeconds > 0 ? (
+            <>
+              <div className="relative mb-6 flex h-32 w-32 items-center justify-center rounded-full border-4 border-primary/20 bg-primary/5">
+                <i className="fa-solid fa-clock absolute -right-2 -top-2 animate-pulse text-2xl text-primary" aria-hidden="true"></i>
+                <span className="font-mono text-3xl font-black tracking-tight text-gray-900">{formatCountdown(remainingSeconds)}</span>
+              </div>
+              <h3 className="text-lg font-black text-gray-900">{submittedTrade.multipleEntry ? 'Multiple entry detected' : 'Trade submitted'}</h3>
+              <p className={`mt-2 text-sm font-bold ${submittedTrade.multipleEntry ? 'text-negative' : 'text-primary'}`}>
+                {submittedTrade.multipleEntry ? (submittedTrade.lossReason || 'multiple entry detected') : 'Calculating trade return...'}
+              </p>
+              {submittedTrade.multipleEntry && (
+                <p className="mt-2 text-[11px] font-bold text-gray-500">This entry will settle as a loss.</p>
+              )}
+              <p className="mt-4 text-[11px] font-bold uppercase text-gray-500">
+                {submittedTrade.period.replace(/\s+/g, '')} • {tradeDirection === 'CALL' ? 'LONG' : 'SHORT'} • {symbol.replace('USDT', '')}/USDT
+              </p>
+              <p className="mt-2 break-all text-[10px] text-gray-400">Order #{submittedTrade.orderId}</p>
+            </>
+          ) : (
+            <>
+              <div className="mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-positive/10 text-positive">
+                <i className="fa-solid fa-circle-check text-5xl" aria-hidden="true"></i>
+              </div>
+              <h3 className="text-lg font-black text-gray-900">Trade period complete</h3>
+              <p className="mt-3 max-w-xs text-sm font-bold leading-relaxed text-gray-600">check trade return in transaction history</p>
+              <p className="mt-2 break-all text-[10px] text-gray-400">Order #{submittedTrade.orderId}</p>
+              <button
+                type="button"
+                onClick={onViewHistory || onBack}
+                className="mt-8 w-full max-w-xs rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-md active:scale-[0.98]"
+              >
+                View transaction history
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
         {sigActive && (
           <div className="bg-bybit/10 border border-bybit/30 rounded-xl p-3 text-[11px]">
             <p className="font-black text-bybit uppercase">Active Admin Signal (applies to any crypto)</p>
-            <p className="text-gray-700 font-bold mt-1">{activeSignal.symbol} • {activeSignal.direction} • {String(activeSignal.period||'').toUpperCase()} • {activeSignal.yield} • expires {new Date(activeSignal.expiresAt).toLocaleTimeString()}</p>
+            <p className="text-gray-700 font-bold mt-1">{activeSignal.symbol} • {activeSignal.direction === 'CALL' ? 'LONG' : 'SHORT'} • {String(activeSignal.period||'').toUpperCase()} • {activeSignal.yield} • expires {new Date(activeSignal.expiresAt).toLocaleTimeString()}</p>
             <p className="text-gray-500 mt-1">Trades after expiry may result in loss.</p>
+            {!user?.isAdmin && (
+              <p className="text-gray-500 mt-1">One entry per daily signal. A second entry loses its stake and is marked “multiple entry detected”.</p>
+            )}
           </div>
         )}
         {/* Direction Selection */}
@@ -121,7 +187,7 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
                 tradeDirection === 'CALL' ? 'bg-positive text-white' : 'bg-gray-100 text-gray-500'
               }`}
             >
-              CALL
+              LONG
             </button>
             <button 
               onClick={() => setTradeDirection('PUT')}
@@ -129,7 +195,7 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
                 tradeDirection === 'PUT' ? 'bg-negative text-white' : 'bg-gray-100 text-gray-500'
               }`}
             >
-              PUT
+              SHORT
             </button>
           </div>
         </div>
@@ -176,7 +242,7 @@ const TradeView: React.FC<TradeViewProps> = ({ symbol, ticker, onBack, user, onP
         <div className="flex justify-between items-start text-center border-t border-gray-50 pt-6">
           <div className="flex-1">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Direction</p>
-            <p className="text-xs font-bold text-positive">{tradeDirection}</p>
+            <p className="text-xs font-bold text-positive">{tradeDirection === 'CALL' ? 'LONG' : 'SHORT'}</p>
           </div>
           <div className="flex-1">
             <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Price</p>
