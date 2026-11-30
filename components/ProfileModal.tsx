@@ -41,6 +41,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, user, onSi
   };
 
   const menuItems = [
+    { id: 'check_in', label: 'Daily check-in', icon: 'fa-solid fa-fire-flame-curved' },
     { id: 'admin', label: 'Project Management', icon: 'fa-solid fa-gauge-high', isAdminOnly: true },
     { id: 'notifications', label: 'Notifications', icon: 'fa-regular fa-bell', badge: unread },
     { id: 'auth', label: 'Authentication', icon: 'fa-regular fa-id-card' },

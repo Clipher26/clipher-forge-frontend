@@ -8,6 +8,7 @@ import AdminSignalPanel from './AdminSignalPanel';
 import AdminInvestments from './AdminInvestments';
 import AdminCfMessenger from './AdminCfMessenger';
 import AdminSessions from './AdminSessions';
+import AdminCheckIn from './AdminCheckIn';
 
 interface AdminDashboardProps {
   isOpen: boolean;
@@ -44,6 +45,7 @@ type AdminTab =
   | 'WD_AUTH'
   | 'TREASURY'
   | 'SESSIONS'
+  | 'CHECK_IN'
   | 'MESSAGES'
   | 'WITHDRAWALS'
   | 'CF_MESSENGER';
@@ -189,7 +191,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </button>
           <div className="no-scrollbar order-3 w-full min-w-0 overflow-x-auto md:order-2 md:w-auto md:flex-1">
             <div className="flex w-max bg-black/20 rounded-lg p-1">
-              {(['USERS', 'SALARY', 'INVESTMENT', 'WITHDRAWALS', 'MESSAGES', 'SIGNALS', 'WD_AUTH', 'TREASURY', 'SESSIONS', 'CF_MESSENGER'] as AdminTab[]).map((tab) => (
+              {(['USERS', 'SALARY', 'INVESTMENT', 'WITHDRAWALS', 'MESSAGES', 'SIGNALS', 'WD_AUTH', 'TREASURY', 'SESSIONS', 'CHECK_IN', 'CF_MESSENGER'] as AdminTab[]).map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -560,6 +562,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
         {activeTab === 'SESSIONS' && <AdminSessions />}
+        {activeTab === 'CHECK_IN' && <AdminCheckIn />}
       </div>
 
       <footer className="shrink-0 border-t border-white/5 bg-black px-2 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center sm:px-4 sm:py-4">

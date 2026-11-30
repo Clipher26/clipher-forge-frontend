@@ -27,6 +27,7 @@ import AppDownloadModal from './components/AppDownloadModal';
 import NotificationsModal from './components/NotificationsModal';
 import SettingsModal from './components/SettingsModal';
 import PasswordModal from './components/PasswordModal';
+import DailyCheckInModal from './components/DailyCheckInModal';
 
 type AppView = 'home' | 'team' | 'financial' | 'assets' | 'mine' | 'trade' | 'admin' | 'investment' | 'login' | 'signup' | 'privacy' | 'refund';
 
@@ -68,6 +69,7 @@ const App: React.FC = () => {
   const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isDailyCheckInOpen, setIsDailyCheckInOpen] = useState(false);
   const [policyView, setPolicyView] = useState<'none' | 'privacy' | 'refund'>('none');
 
   const [activeSignal, setActiveSignal] = useState<any>(null);
@@ -90,6 +92,8 @@ const App: React.FC = () => {
       applyUser(null);
     }
   }, [applyUser]);
+
+  const closeDailyCheckIn = useCallback(() => setIsDailyCheckInOpen(false), []);
 
   useEffect(() => {
     if (user) { refreshUser(); loadTradesAndTransactions(); }
@@ -248,6 +252,7 @@ const App: React.FC = () => {
 
   const handleProfileNavigation = (viewId: string) => {
     switch (viewId) {
+      case 'check_in': setIsDailyCheckInOpen(true); break;
       case 'orders': setIsContractOrderModalOpen(true); break;
       case 'recharge_rec': setIsRechargeRecordModalOpen(true); break;
       case 'withdraw_rec': setIsWithdrawRecordModalOpen(true); break;
@@ -271,6 +276,7 @@ const App: React.FC = () => {
     try { await getSupabase().auth.signOut(); } catch {}
     try { await api.post('/api/auth/logout', {}); } catch {}
     setUser(null);
+    setIsDailyCheckInOpen(false);
     setIsTelegramInviteOpen(false);
     setCurrentView('home');
   };
@@ -344,6 +350,20 @@ const App: React.FC = () => {
               </button>
             ))}
           </section>
+          <button
+            type="button"
+            onClick={() => user ? setIsDailyCheckInOpen(true) : setCurrentView('login')}
+            className="mx-3 mt-3 flex min-h-[58px] w-[calc(100%_-_1.5rem)] items-center justify-between gap-3 rounded-xl border border-[#e5bd4c]/30 bg-[#fff9e8] px-4 text-left transition active:bg-[#fff3cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mx-4 sm:w-[calc(100%_-_2rem)]"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white"><i className="fa-solid fa-fire-flame-curved" aria-hidden="true"></i></span>
+              <span className="min-w-0">
+                <span className="block text-xs font-black text-gray-900">Daily check-in</span>
+                <span className="mt-0.5 block text-[10px] font-medium text-gray-500">Build your streak. Earn XP.</span>
+              </span>
+            </span>
+            <i className="fa-solid fa-chevron-right shrink-0 text-xs text-[#b28a16]" aria-hidden="true"></i>
+          </button>
           <section className="grid grid-cols-3 px-2 sm:px-4 py-4 gap-1 sm:gap-4 bg-white">
             {tickers.slice(0,3).map(t => {
               const change = ((parseFloat(t.lastPrice) - parseFloat(t.prevPrice24h)) / parseFloat(t.prevPrice24h) * 100);
@@ -423,6 +443,7 @@ const App: React.FC = () => {
       {isNotificationsModalOpen && <NotificationsModal isOpen={isNotificationsModalOpen} onClose={() => setIsNotificationsModalOpen(false)} />}
       {user && <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} user={user} onNavigatePolicy={(v) => { setIsSettingsModalOpen(false); setPolicyView(v); }} onUpdateUser={handleUpdateUserList} onRefreshUser={refreshMe} onDeleted={handleLogout} />}
       {user && <PasswordModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} user={user} />}
+      {user && isDailyCheckInOpen && <DailyCheckInModal key={user.id} isOpen={isDailyCheckInOpen} onClose={closeDailyCheckIn} />}
       {policyView === 'privacy' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><PrivacyPolicy onBack={() => setPolicyView('none')} /></div>}
       {policyView === 'refund' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><RefundPolicy onBack={() => setPolicyView('none')} /></div>}
       {isTelegramInviteOpen && (
