@@ -4,7 +4,7 @@ import axios from "axios";
 import { getAccessToken } from "./supabase";
 
 const api = axios.create({
-  baseURL: import.meta.env.DEV ? "" : import.meta.env.VITE_API_URL || "https://api.clipherforgeexchange.com",
+  baseURL: import.meta.env.MODE === "development" ? "" : import.meta.env.VITE_API_URL || "https://api.clipherforgeexchange.com",
   timeout: 20000,
 });
 
