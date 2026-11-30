@@ -37,7 +37,6 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   const [forgotMsg, setForgotMsg] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotRecoveryLink, setForgotRecoveryLink] = useState<string | null>(null);
 
   useEffect(() => {
     fetchConfig().then((c) => {
@@ -98,7 +97,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
       if (sessionError) throw sessionError;
       // MFA enforcement: if a verified TOTP factor exists, Supabase returns an AAL1 session and we
       // must challenge + verify before completing sign-in. (listFactors() only returns verified factors.)
-      const { data: factors } = await getSupabase().auth.mfa.listFactors();
+      const { data: factors, error: factorsError } = await getSupabase().auth.mfa.listFactors();
+      if (factorsError) throw factorsError;
       const factorId = factors?.totp?.[0]?.id;
       if (factorId) {
         attempt.stage = 'mfa';
@@ -198,15 +198,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   const handleForgotPassword = async () => {
     const em = email.trim().toLowerCase();
     if (!em || !em.includes('@')) { setForgotError('Enter your email address above first'); return; }
-    setForgotLoading(true); setForgotError(''); setForgotMsg(''); setForgotRecoveryLink(null);
+    setForgotLoading(true); setForgotError(''); setForgotMsg('');
     try {
       const res = await api.post('/api/auth/forgot-password', { email: em, redirectTo: window.location.origin });
-      if (res.data?.recoveryLink) {
-        setForgotRecoveryLink(res.data.recoveryLink);
-        setForgotMsg('Recovery link generated. Copy it below to reset your password.');
-      } else {
-        setForgotMsg(res.data?.message || 'Password reset email sent. Check your inbox/spam.');
-      }
+      setForgotMsg(res.data?.message || 'If an account exists for that email, a password reset link has been sent.');
     } catch (e: any) {
       setForgotError(e?.response?.data?.message || e?.message || 'Failed to send reset email');
     } finally { setForgotLoading(false); }
@@ -320,23 +315,6 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
                 <p className="text-[11px] text-gray-600">We’ll send a password reset link to <span className="font-bold">{email.trim() || 'your email'}</span>.</p>
                 {forgotMsg && <p className="text-[11px] text-green-700 font-bold">{forgotMsg}</p>}
                 {forgotError && <p className="text-[11px] text-red-600 font-bold">{forgotError}</p>}
-                {forgotRecoveryLink && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                    <p className="text-[10px] text-yellow-800 font-bold uppercase mb-1">Recovery Link</p>
-                    <input
-                      type="text"
-                      value={forgotRecoveryLink}
-                      readOnly
-                      className="w-full bg-white border border-yellow-300 rounded py-1 px-2 text-[10px] font-mono text-yellow-900 outline-none select-all"
-                    />
-                    <button
-                      onClick={() => navigator.clipboard.writeText(forgotRecoveryLink).then(() => setForgotMsg('Link copied to clipboard.'))}
-                      className="w-full min-h-11 mt-1 bg-yellow-600 text-white py-1 rounded font-black uppercase text-[10px] hover:bg-yellow-700 transition-colors"
-                    >
-                      Copy Link
-                    </button>
-                  </div>
-                )}
                 <button onClick={handleForgotPassword} disabled={forgotLoading} className="w-full min-h-11 bg-primary text-white py-2 rounded-lg text-xs font-black uppercase disabled:opacity-60">
                   {forgotLoading ? 'Sending...' : 'Send reset email'}
                 </button>

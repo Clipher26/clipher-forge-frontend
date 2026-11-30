@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => {
     // runtime from the backend's GET /api/config endpoint (single source of
     // truth in backend/.env). The frontend fetches it client-side via
     // frontend/config.ts so the key never ships in the bundle.
-    loadEnv(mode, __dirname, '');
+    const env = loadEnv(mode, __dirname, '');
+    const productionApiUrl = 'https://api.clipherforgeexchange.com';
     return {
       build: {
         outDir: 'dist',
@@ -23,7 +24,7 @@ export default defineConfig(({ mode }) => {
         allowedHosts: true,
         proxy: {
           '/api/': {
-            target: 'http://127.0.0.1:3001',
+            target: env.VITE_API_PROXY_TARGET || env.VITE_API_URL || productionApiUrl,
             changeOrigin: true,
           }
         }

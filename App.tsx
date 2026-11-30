@@ -69,6 +69,7 @@ const App: React.FC = () => {
   const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isPasswordRecoveryOpen, setIsPasswordRecoveryOpen] = useState(false);
   const [isDailyCheckInOpen, setIsDailyCheckInOpen] = useState(false);
   const [policyView, setPolicyView] = useState<'none' | 'privacy' | 'refund'>('none');
 
@@ -107,7 +108,12 @@ const App: React.FC = () => {
         if (data.session) await refreshMe();
       } catch {}
     })();
-    const { data: sub } = getSupabase().auth.onAuthStateChange((_evt, session) => {
+    const { data: sub } = getSupabase().auth.onAuthStateChange((evt, session) => {
+      if (evt === 'PASSWORD_RECOVERY') {
+        applyUser(null);
+        setIsPasswordRecoveryOpen(true);
+        return;
+      }
       if (session) refreshMe();
       else applyUser(null);
     });
@@ -293,6 +299,7 @@ const App: React.FC = () => {
     setIsTelegramInviteOpen(true);
   };
 
+  if (isPasswordRecoveryOpen) return <PasswordModal isOpen onClose={() => { setIsPasswordRecoveryOpen(false); setCurrentView('login'); }} user={null} recovery />;
   if (currentView === 'signup') return <SignUpPage onBack={() => setCurrentView('login')} onSuccess={handleSignUpSuccess} onViewPrivacy={() => setCurrentView('privacy')} onViewRefund={() => setCurrentView('refund')} />;
   if (currentView === 'privacy') return <PrivacyPolicy onBack={() => setCurrentView('signup')} />;
   if (currentView === 'refund') return <RefundPolicy onBack={() => setCurrentView('signup')} />;

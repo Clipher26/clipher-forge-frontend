@@ -29,7 +29,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [showWithdrawPin, setShowWithdrawPin] = useState(false);
   const [msg, setMsg] = useState('');
-  const [recoveryLink, setRecoveryLink] = useState<string | null>(null);
 
   const loadMfa = async () => {
     try {
@@ -38,29 +37,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
       setMfaEnabled(!!(data?.totp && data.totp.length > 0));
       setMfaPending(!!(data?.all || []).some((f: any) => f.factor_type === 'totp' && f.status !== 'verified'));
     } catch { setMfaEnabled(false); setMfaPending(false); }
-  };
-
-  const handleMfaToggle = async (enable: boolean) => {
-    if (enable === null || enable === undefined) return;
-    if (!enable) {
-      // Disable MFA directly via Supabase
-      try {
-        const supabase = getSupabase();
-        const { data: factors } = await supabase.auth.mfa.listFactors();
-        const verified = (factors?.totp || []).find((f: any) => f.status === 'verified');
-        if (verified) {
-          await supabase.auth.mfa.unenroll({ factorId: verified.id });
-        }
-        setMfaEnabled(false);
-        setMsg('MFA disabled');
-      } catch (e: any) {
-        setMfaEnabled(true); // revert toggle
-        setMsg(e?.message || 'Failed to disable MFA');
-      }
-      return;
-    }
-    // Enable → open enrollment modal (QR scan required)
-    setShowMfa(true);
   };
 
   const handlePinSet = async () => {
@@ -79,12 +55,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
     if (!email) { setMsg('No email on account. Contact support.'); return; }
     try {
       const res = await api.post('/api/auth/forgot-password', { email, redirectTo: window.location.origin });
-      if (res.data?.recoveryLink) {
-        setRecoveryLink(res.data.recoveryLink);
-        setMsg('Recovery link generated. Copy it below to reset your password.');
-      } else {
-        setMsg(res.data?.message || 'Reset email sent. Check your inbox/spam.');
-      }
+      setMsg(res.data?.message || 'If an account exists for that email, a password reset link has been sent.');
     } catch (e: any) {
       setMsg(e?.response?.data?.message || e?.message || 'Failed to send reset email');
     }
@@ -128,7 +99,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
                 role="switch"
                 aria-checked={mfaEnabled === true}
                 aria-label="Two-factor authentication"
-                onClick={() => { if (mfaEnabled) handleMfaToggle(false); else setShowMfa(true); }}
+                onClick={() => setShowMfa(true)}
                 className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
               >
                 <span className={`relative block h-7 w-12 rounded-full ${mfaEnabled ? 'bg-primary' : 'bg-gray-200'} transition-colors`}>
@@ -141,26 +112,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
           </div>
 
           {msg && <p className="text-xs font-bold text-primary bg-white border border-gray-100 rounded-xl p-3 break-words">{msg}</p>}
-          {recoveryLink && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
-              <p className="text-xs text-yellow-800 font-bold uppercase mb-2 break-words">Recovery Link</p>
-              <textarea
-                value={recoveryLink}
-                readOnly
-                rows={3}
-                wrap="soft"
-                aria-label="Recovery link"
-                className="w-full min-w-0 resize-none bg-white border border-yellow-300 rounded-lg py-2 px-3 text-xs font-mono text-yellow-900 outline-none select-all break-all"
-              />
-              <button
-                type="button"
-                onClick={() => navigator.clipboard.writeText(recoveryLink).then(() => setMsg('Link copied to clipboard.'))}
-                className="w-full min-h-11 mt-2 bg-yellow-600 text-white py-2 rounded-lg font-black uppercase text-xs hover:bg-yellow-700 transition-colors"
-              >
-                Copy Link
-              </button>
-            </div>
-          )}
 
           <div className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-50 sm:px-5"><p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Account</p></div>
