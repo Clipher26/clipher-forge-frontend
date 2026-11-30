@@ -198,18 +198,18 @@ const App: React.FC = () => {
   };
 
   const loadTradesAndTransactions = async () => {
-    try {
-      const [tr, tx, sg] = await Promise.all([
-        api.get('/api/trades').catch(()=>({data:[]})),
-        api.get('/api/transactions').catch(()=>({data:[]})),
-        api.get('/api/signals').catch(()=>({data:[]})),
-      ]);
-      setTradeRecords(Array.isArray(tr.data) ? tr.data : []);
-      setTransactions(Array.isArray(tx.data) ? tx.data : []);
-      const loadedSignals = Array.isArray(sg.data) ? sg.data : [];
+    const [tr, tx, sg] = await Promise.allSettled([
+      api.get('/api/trades'),
+      api.get('/api/transactions'),
+      api.get('/api/signals'),
+    ]);
+    if (tr.status === 'fulfilled' && Array.isArray(tr.value.data)) setTradeRecords(tr.value.data);
+    if (tx.status === 'fulfilled' && Array.isArray(tx.value.data)) setTransactions(tx.value.data);
+    if (sg.status === 'fulfilled' && Array.isArray(sg.value.data)) {
+      const loadedSignals = sg.value.data;
       setSignals(loadedSignals);
       setActiveSignal(loadedSignals[0] || null);
-    } catch {}
+    }
   };
 
   const handlePlaceTrade = async (symbol: string, direction: 'CALL' | 'PUT', amount: number, _entryPriceStr: string, yieldRate: number, periodLabel: string, signalId?: string): Promise<TradeSubmissionResult | undefined> => {
