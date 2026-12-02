@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import api from '../api';
 
@@ -34,13 +33,13 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
   };
   useEffect(() => { load(); }, []);
 
-  const renderTierCard = (tier: 1 | 2 | 3, count: number, label: string, desc: string, rate: string) => (
-    <button 
+  const renderTierCard = (tier: 1 | 2 | 3, count: number, label: string, desc: string, badge: string) => (
+    <button
       type="button"
       onClick={() => setActiveTier(tier)}
       className={`relative flex min-h-11 w-full min-w-0 flex-col p-3 rounded-2xl border transition-all text-left sm:p-4 ${
-        activeTier === tier 
-          ? 'bg-white border-primary shadow-md ring-1 ring-primary/20' 
+        activeTier === tier
+          ? 'bg-white border-primary shadow-md ring-1 ring-primary/20'
           : 'bg-white border-gray-100 hover:border-gray-200 shadow-sm'
       }`}
     >
@@ -50,7 +49,7 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
         }`}>
           T{tier}
         </div>
-        <span className="min-w-0 break-words text-right text-[10px] font-black text-primary uppercase tracking-widest">{rate} YIELD</span>
+        <span className="min-w-0 break-words text-right text-[10px] font-black text-primary uppercase tracking-widest">{badge}</span>
       </div>
       <h3 className="break-words text-xs sm:text-sm font-black text-gray-900 uppercase italic tracking-tighter">{label}</h3>
       <p className="text-[10px] text-gray-400 mt-1 leading-tight break-words">{desc}</p>
@@ -90,9 +89,9 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
         {/* Tier Selection */}
         <div className="px-4 -mt-6 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {renderTierCard(1, stats.tier1Count, "Tier 1: Direct Nodes", "Nodes you personally invited using your referral link.", "15%")}
-            {renderTierCard(2, stats.tier2Count, "Tier 2: Sub-Nodes", "Nodes invited by your Tier 1 members.", "10%")}
-            {renderTierCard(3, stats.tier3Count, "Tier 3: Extended Nodes", "Nodes invited by your Tier 2 members.", "5%")}
+            {renderTierCard(1, stats.tier1Count, "Tier 1: Direct Nodes", "Nodes you personally invited using your referral link.", "COMMISSION")}
+            {renderTierCard(2, stats.tier2Count, "Tier 2: Sub-Nodes", "Nodes invited by your Tier 1 members.", "NETWORK")}
+            {renderTierCard(3, stats.tier3Count, "Tier 3: Extended Nodes", "Nodes invited by your Tier 2 members.", "NETWORK")}
           </div>
         </div>
 
@@ -110,8 +109,10 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
 
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 border-b border-gray-50">
-                 <span className="min-w-0 text-xs text-gray-500 break-words">Commission Rate</span>
-                 <span className="min-w-0 break-words text-right text-xs font-black text-primary">{activeTier === 1 ? '15%' : activeTier === 2 ? '10%' : '5%'}</span>
+                 <span className="min-w-0 text-xs text-gray-500 break-words">Commission</span>
+                 <span className="min-w-0 break-words text-right text-xs font-black text-primary">
+                   {activeTier === 1 ? '8% of first confirmed deposit' : 'Direct referrals only'}
+                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 border-b border-gray-50">
                  <span className="min-w-0 text-xs text-gray-500 break-words">Active Nodes</span>
@@ -139,7 +140,7 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
 
             <div className="mt-6 p-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">
               <p className="text-[10px] text-gray-400 font-medium italic leading-relaxed break-words">
-                * Team tiers are fetched from backend referral data stored in Supabase. Commission totals come from recorded referral transactions.
+                * The 8% deposit commission is credited once after a direct referral's first trade settles.
               </p>
             </div>
           </div>
