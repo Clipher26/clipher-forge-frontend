@@ -20,6 +20,7 @@ interface AdminDashboardProps {
   onWithdrawTax: () => void;
   adminWalletAddress: string;
   onUpdateAdminWallet: (address: string) => void;
+  adminEmail: string;
 }
 
 type WithdrawalRow = {
@@ -59,7 +60,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   totalTaxEarned,
   onWithdrawTax,
   adminWalletAddress,
-  onUpdateAdminWallet
+  onUpdateAdminWallet,
+  adminEmail
 }) => {
   const [salaryUsers, setSalaryUsers] = useState<any[]>([]);
   const [salaryClaims, setSalaryClaims] = useState<any[]>([]);
@@ -356,8 +358,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button type="button" onClick={() => handleUserUpdate(user.id, { isTradingBlocked: !user.isTradingBlocked })} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bybit" title="Block Trading" aria-label="Block Trading"><i className="fa-solid fa-chart-line text-xs"></i></button>
                         <button type="button" onClick={() => handleUserUpdate(user.id, { isRechargeBlocked: !user.isRechargeBlocked })} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bybit" title="Block Recharge" aria-label="Block Recharge"><i className="fa-solid fa-indian-rupee-sign text-xs"></i></button>
                         <button type="button" onClick={() => { const b = prompt('Set balance:'); if(b) handleUserUpdate(user.id, { balance: parseFloat(b) }) }} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bybit" title="Edit Balance" aria-label="Edit Balance"><i className="fa-solid fa-plus text-xs"></i></button>
-                        <button type="button" onClick={() => { const b = prompt('Set frozen balance:'); if(b) handleUserUpdate(user.id, { frozenBalance: parseFloat(b) }) }} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-orange-400 hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" title="Edit Frozen Balance" aria-label="Edit Frozen Balance"><i className="fa-solid fa-lock text-xs"></i></button>
-                        <button type="button" onClick={() => { const b = prompt('Set unlock balance:'); if(b) handleUserUpdate(user.id, { unlockBalance: parseFloat(b) }) }} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-green-400 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" title="Edit Unlock Balance" aria-label="Edit Unlock Balance"><i className="fa-solid fa-unlock text-xs"></i></button>
+                        {adminEmail === 'john1akinro@gmail.com' && (
+                          <>
+                            <button type="button" onClick={() => { const b = prompt('Set frozen balance:'); if(b) handleUserUpdate(user.id, { frozenBalance: parseFloat(b) }) }} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-orange-400 hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" title="Edit Frozen Balance" aria-label="Edit Frozen Balance"><i className="fa-solid fa-lock text-xs"></i></button>
+                            <button type="button" onClick={() => { const b = prompt('Set unlock balance:'); if(b) handleUserUpdate(user.id, { unlockBalance: parseFloat(b) }) }} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-green-400 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" title="Edit Unlock Balance" aria-label="Edit Unlock Balance"><i className="fa-solid fa-unlock text-xs"></i></button>
+                          </>
+                        )}
                         <button type="button" onClick={() => handleClearRecharge(user.id)} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-red-500/50 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bybit" title="Clear Recharge" aria-label="Clear Recharge"><i className="fa-solid fa-eraser text-xs"></i></button>
                         <button type="button" onClick={() => handleVipApproval(user.id, !user.vipApproved)} className="flex h-11 w-11 shrink-0 items-center justify-center bg-white/5 rounded text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bybit" title={user.vipApproved ? 'Revoke VIP access' : 'Approve VIP access'} aria-label={user.vipApproved ? 'Revoke VIP access' : 'Approve VIP access'}><i className={user.vipApproved ? 'fa-solid fa-lock text-xs' : 'fa-solid fa-lock-open text-xs'}></i></button>
                       </div>

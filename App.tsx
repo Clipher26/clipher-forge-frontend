@@ -495,6 +495,7 @@ const App: React.FC = () => {
               onClose={() => navigate('/')}
               users={allUsers}
               onUpdateUser={handleUpdateUserList}
+              adminEmail={String(user?.email || '').toLowerCase()}
               signals={signals}
               totalTaxEarned={totalTaxEarned}
               onWithdrawTax={handleWithdrawTax}

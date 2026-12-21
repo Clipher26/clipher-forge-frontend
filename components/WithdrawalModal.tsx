@@ -10,7 +10,7 @@ function withdrawalFeeRate(amount: number): number {
   return 0.25;
 }
 
-const MIN_WITHDRAWAL = 6;
+const MIN_WITHDRAWAL = 5;
 
 interface WithdrawalLimits {
   weeklyLimit: number;
