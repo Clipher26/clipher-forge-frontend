@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import api from './api';
 import { getSupabase } from './supabase';
 import { TickerData, User, TransactionRecord, TradeRecord, TradeSubmissionResult, SignalRecord } from './types';
@@ -410,8 +410,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <BrowserRouter>
-      <div className="flex flex-col min-h-[100dvh] w-full bg-white max-w-md mx-auto relative shadow-xl">
+    <div className="flex flex-col min-h-[100dvh] w-full bg-white max-w-md mx-auto relative shadow-xl">
         <Routes>
           <Route path="/" element={<HomePage />} />
 
@@ -523,7 +522,6 @@ const App: React.FC = () => {
           </div>
         )}
       </div>
-    </BrowserRouter>
   );
 };
 
