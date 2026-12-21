@@ -12,6 +12,15 @@ function withdrawalFeeRate(amount: number): number {
 
 const MIN_WITHDRAWAL = 6;
 
+interface WithdrawalLimits {
+  weeklyLimit: number;
+  weeklyUsed: number;
+  weeklyRemaining: number;
+  monthlyLimit: number;
+  monthlyUsed: number;
+  monthlyRemaining: number;
+}
+
 interface WithdrawalModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -39,6 +48,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
   const [error, setError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [withdrawalCode, setWithdrawalCode] = useState<string | null>(null);
+  const [withdrawalLimits, setWithdrawalLimits] = useState<WithdrawalLimits | null>(null);
+  const [limitsLoading, setLimitsLoading] = useState(false);
+  const [limitsError, setLimitsError] = useState('');
   const [pendingWithdrawal, setPendingWithdrawal] = useState<{
     amount: number;
     chain: WithdrawalChain;
@@ -115,6 +127,33 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     }
   }, [user, isOpen, walletAddresses, hasPin, pendingWithdrawal]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    if (!user?.id) {
+      setWithdrawalLimits(null);
+      setLimitsLoading(false);
+      setLimitsError('Sign in to load withdrawal limits.');
+      return;
+    }
+
+    let active = true;
+    setWithdrawalLimits(null);
+    setLimitsLoading(true);
+    setLimitsError('');
+    api.get('/api/withdrawals/limits')
+      .then(res => {
+        if (active) setWithdrawalLimits(res.data);
+      })
+      .catch((e: any) => {
+        if (active) setLimitsError(e.response?.data?.message || 'Unable to load withdrawal limits. Please try again.');
+      })
+      .finally(() => {
+        if (active) setLimitsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [isOpen, user?.id]);
+
   const unlockBal = Number((user as any)?.unlockBalance || 0);
   const parsedAmount = parseFloat(amount) || 0;
   const feeRate = withdrawalFeeRate(parsedAmount);
@@ -130,7 +169,15 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         ? `Minimum withdrawal is $${MIN_WITHDRAWAL.toFixed(2)}.`
         : parsedAmount > unlockBal
           ? `Amount exceeds your withdrawable unlock balance of $${unlockBal.toFixed(2)}.`
-          : '';
+          : limitsLoading
+            ? 'Loading your withdrawal limits...'
+            : !withdrawalLimits
+              ? limitsError || 'Withdrawal limits are unavailable. Please try again.'
+              : parsedAmount > withdrawalLimits.weeklyRemaining
+                ? `Weekly limit: ${withdrawalLimits.weeklyRemaining.toFixed(2)} USDT remaining.`
+                : parsedAmount > withdrawalLimits.monthlyRemaining
+                  ? `Monthly limit: ${withdrawalLimits.monthlyRemaining.toFixed(2)} USDT remaining.`
+                  : '';
 
   const handleRequestWithdrawal = () => {
     if (!parsedAmount || parsedAmount < MIN_WITHDRAWAL) {
@@ -139,6 +186,18 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     }
     if (parsedAmount > unlockBal) {
       setError(`Amount exceeds available unlock balance: $${unlockBal.toFixed(2)}`);
+      return;
+    }
+    if (limitsLoading || !withdrawalLimits) {
+      setError(limitsError || 'Withdrawal limits are unavailable. Please try again.');
+      return;
+    }
+    if (parsedAmount > withdrawalLimits.weeklyRemaining) {
+      setError(`Weekly limit: ${withdrawalLimits.weeklyRemaining.toFixed(2)} USDT remaining.`);
+      return;
+    }
+    if (parsedAmount > withdrawalLimits.monthlyRemaining) {
+      setError(`Monthly limit: ${withdrawalLimits.monthlyRemaining.toFixed(2)} USDT remaining.`);
       return;
     }
     if (!address || address.length < 20) {
@@ -322,6 +381,26 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                 <p className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Available Unlock Balance</p>
                 <p className="text-2xl font-black text-gray-900">${unlockBal.toFixed(2)} <span className="text-sm font-bold text-gray-400">USDT</span></p>
                 <p className="text-[9px] text-gray-400 mt-1 font-medium">Withdrawable unlock assets only</p>
+              </div>
+
+              <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 space-y-2">
+                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Withdrawal limits (USDT)</p>
+                {limitsLoading ? (
+                  <p className="text-xs text-gray-400">Loading current usage...</p>
+                ) : withdrawalLimits ? (
+                  <>
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-gray-500">This week</span>
+                      <span className="font-bold text-gray-800">${withdrawalLimits.weeklyUsed.toFixed(2)} / ${withdrawalLimits.weeklyLimit.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-gray-500">This month</span>
+                      <span className="font-bold text-gray-800">${withdrawalLimits.monthlyUsed.toFixed(2)} / ${withdrawalLimits.monthlyLimit.toFixed(2)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-red-500">{limitsError || 'Withdrawal limits are unavailable.'}</p>
+                )}
               </div>
 
               {/* Network selection */}
@@ -618,7 +697,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
             )}
             <button
               onClick={handleRequestWithdrawal}
-              disabled={!parsedAmount || parsedAmount < MIN_WITHDRAWAL}
+              disabled={!parsedAmount || parsedAmount < MIN_WITHDRAWAL || limitsLoading || !withdrawalLimits || !!limitsError}
               className="w-full bg-primary text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-40 shadow-md"
             >
               Continue

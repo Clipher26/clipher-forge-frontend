@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import api from '../api';
 
@@ -35,12 +34,12 @@ const TeamView: React.FC<TeamViewProps> = ({ onBack }) => {
   useEffect(() => { load(); }, []);
 
   const renderTierCard = (tier: 1 | 2 | 3, count: number, label: string, desc: string, badge: string) => (
-    <button 
+    <button
       type="button"
       onClick={() => setActiveTier(tier)}
       className={`relative flex min-h-11 w-full min-w-0 flex-col p-3 rounded-2xl border transition-all text-left sm:p-4 ${
-        activeTier === tier 
-          ? 'bg-white border-primary shadow-md ring-1 ring-primary/20' 
+        activeTier === tier
+          ? 'bg-white border-primary shadow-md ring-1 ring-primary/20'
           : 'bg-white border-gray-100 hover:border-gray-200 shadow-sm'
       }`}
     >
