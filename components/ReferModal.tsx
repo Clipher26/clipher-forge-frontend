@@ -1,5 +1,6 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import api from '../api';
 
 interface ReferModalProps {
   isOpen: boolean;
@@ -9,9 +10,28 @@ interface ReferModalProps {
 
 const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) => {
   const [copied, setCopied] = useState(false);
+  const [referralStats, setReferralStats] = useState({ invited: 0, commission: 0 });
+  const [statsError, setStatsError] = useState('');
   const websiteUrl = window.location.origin;
   const referLink = `${websiteUrl}/join?ref=${referCode}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(referLink)}&bgcolor=ffffff`;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setStatsError('');
+    api.get('/api/team').then(({ data }) => {
+      if (active) {
+        setReferralStats({
+          invited: Number(data?.tier1Count || 0),
+          commission: Number(data?.totalCommission || 0),
+        });
+      }
+    }).catch((error: any) => {
+      if (active) setStatsError(error?.response?.data?.message || 'Referral stats could not be loaded.');
+    });
+    return () => { active = false; };
+  }, [isOpen]);
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(referLink);
@@ -43,10 +63,9 @@ const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) =
           <div className="space-y-5 sm:space-y-6">
             {/* Promo Section */}
             <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
-              <h3 className="text-lg font-black text-white italic tracking-tighter uppercase">UP TO $20 COMMISSION</h3>
+              <h3 className="text-lg font-black text-white italic tracking-tighter uppercase">8% DEPOSIT COMMISSION</h3>
               <p className="text-[10px] text-gray-400 mt-1 font-medium">
-                $15 for 16 nodes | $20 for 20+ nodes. 
-                Earn yield for every new operator link.
+                Earn 8% of your referral's first confirmed deposit, credited to your unlock balance after their first trade settles.
               </p>
             </div>
 
@@ -102,9 +121,10 @@ const ReferModal: React.FC<ReferModalProps> = ({ isOpen, onClose, referCode }) =
 
             <div className="pt-4 border-t border-dark-border">
               <div className="flex flex-wrap justify-between items-center gap-2 text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-                <span>Invited Nodes: 0</span>
-                <span className="text-bybit">Allowance: $0.00</span>
+                <span>Direct Referrals: {referralStats.invited}</span>
+                <span className="text-bybit">Commission: ${referralStats.commission.toFixed(2)}</span>
               </div>
+              {statsError && <p className="mt-2 text-[10px] text-red-400">{statsError}</p>}
             </div>
           </div>
         </div>

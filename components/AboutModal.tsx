@@ -26,38 +26,31 @@ const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
           <section className="space-y-4">
             <h3 className="text-gray-900 font-black uppercase italic tracking-tighter flex flex-wrap items-center gap-2 break-words">
               <div className="w-1.5 h-4 shrink-0 bg-primary"></div>
-              Clipher Forge Global Ltd
+              About Clipher Forge Global Exchange Ltd
             </h3>
             <p className="text-sm leading-relaxed">
-              Clipher Forge Global was registered in London, United Kingdom, in 2024. The company’s full legal name is <span className="text-gray-900 font-bold">CLIPHER FORGE GLOBAL EXCHANGE LTD</span>.
+              <span className="text-gray-900 font-bold">Clipher Forge Global Exchange Ltd</span>, trading as Clipher Forge Global Ltd, is a cryptocurrency and financial technology company registered in London, United Kingdom, in 2026 under company number <span className="text-gray-900 font-bold">16657633</span>. The company's full legal name is <span className="text-gray-900 font-bold">CLIPHER FORGE GLOBAL EXCHANGE LTD</span>, and its headquarters are located in Lagos, Nigeria.
             </p>
             <p className="text-sm leading-relaxed">
-              The founding team is composed of senior financial technology professionals from the UK and Singapore, with extensive experience in developing high-frequency trading platforms and risk control engines.
+              Clipher Forge Global has consistently expanded its share of the global cryptocurrency investment market, creating new industry benchmarks. The company's growing international community reflects its commitment to delivering reliable, high-performance trading solutions to investors across multiple regions.
+            </p>
+            <p className="text-sm leading-relaxed">
+              Clipher Forge Global is dedicated to building an intelligent cryptocurrency smart-contract trading system focused on transaction efficiency, accuracy, and automation. By combining advanced technology with rigorous risk control, the company aims to deliver a secure, transparent, and scalable trading environment for its users worldwide.
             </p>
           </section>
 
           <section className="space-y-4">
             <h3 className="text-gray-900 font-black uppercase italic tracking-tighter flex flex-wrap items-center gap-2 break-words">
               <div className="w-1.5 h-4 shrink-0 bg-primary"></div>
-              Achievements
+              Our Mission
             </h3>
-            <p className="text-sm leading-relaxed">
-              With over <span className="text-gray-900 font-bold">500,000+</span> global users, Clipher Forge Global has consistently expanded its share of the global cryptocurrency investment market, creating new industry benchmarks.
-            </p>
-          </section>
-
-          <section className="bg-primary/5 border border-primary/20 rounded-2xl p-4 sm:p-6">
-            <h3 className="text-gray-900 font-black uppercase italic tracking-tighter mb-4">Our Mission</h3>
-            <p className="text-sm italic text-primary font-medium mb-4">
-              “Forging the digital future and unlocking new wealth opportunities”
-            </p>
-            <p className="text-sm leading-relaxed">
-              Clipher Forge Global is dedicated to building an intelligent cryptocurrency smart-contract trading system focused on transaction efficiency, accuracy, and automation.
+            <p className="text-sm italic text-primary font-medium">
+              “Forging the digital future and unlocking new wealth opportunities.”
             </p>
           </section>
 
           <section className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm sm:p-6">
-            <h3 className="text-gray-900 font-black uppercase italic tracking-tighter mb-4">Company Profile</h3>
+            <h3 className="text-gray-900 font-black uppercase italic tracking-tighter mb-4">Company Details</h3>
             <div className="grid grid-cols-1 gap-4">
               <div>
                 <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-1">Company Number</p>
@@ -65,12 +58,12 @@ const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               </div>
               <div>
                 <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-1">Registration Date</p>
-                <p className="text-xs text-gray-800 font-medium break-words">September 18, 2024</p>
+                <p className="text-xs text-gray-800 font-medium break-words">September 18, 2026</p>
               </div>
               <div>
                 <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-1">Headquarters</p>
                 <p className="text-xs text-gray-800 font-medium leading-relaxed break-words">
-                  30 Fenchurch Street, London, England, EC3M 3BD
+                  Lagos, Nigeria
                 </p>
               </div>
             </div>

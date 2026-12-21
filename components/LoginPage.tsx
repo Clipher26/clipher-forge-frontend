@@ -37,10 +37,13 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
   const [forgotMsg, setForgotMsg] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [googleConfig, setGoogleConfig] = useState<{ clientId: string; enabled: boolean } | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     fetchConfig().then((c) => {
       if (c?.hcaptchaSiteKey) setHcaptchaSiteKey(c.hcaptchaSiteKey);
+      setGoogleConfig({ clientId: c.googleClientId || '', enabled: !!c.googleEnabled });
     }).catch(() => {});
   }, []);
 
@@ -127,6 +130,29 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
       else setError(msg || 'Sign in failed. Please check your email and password.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Continue with Google via Supabase OAuth redirect. After Google authenticates the user,
+  // Supabase detects the session from the redirect URL, onAuthStateChange fires in App.tsx,
+  // refreshMe() loads the profile and completes sign-in.
+  const handleGoogleLogin = async () => {
+    if (!googleConfig?.enabled) { setError('Google sign in is not configured yet. Please contact support.'); return; }
+    setIsLoading(true);
+    setGoogleLoading(true);
+    setError('');
+    try {
+      const { error } = await getSupabase().auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) throw error;
+      // signInWithOAuth redirects the browser; this line only runs if redirect is suppressed.
+    } catch (e: any) {
+      setError(e?.message || 'Google sign in failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -298,6 +324,15 @@ const LoginPage: React.FC<LoginPageProps> = ({ onBack, onLoginSuccess, onSignUpC
             >
               {isLoading ? <><i className="fa-solid fa-spinner animate-spin"></i> Signing in...</> : 'Sign in with email'}
             </button>
+            {googleConfig?.enabled && (
+              <button
+                onClick={handleGoogleLogin}
+                disabled={googleLoading || isLoading}
+                className="w-full bg-white border border-gray-200 text-gray-800 py-4 rounded-md font-bold text-lg active:scale-[0.98] transition-all shadow-sm disabled:opacity-70 flex items-center justify-center gap-2"
+              >
+                {googleLoading ? <><i className="fa-solid fa-spinner animate-spin"></i></> : <i className="fa-brands fa-google"></i>} Continue with Google
+              </button>
+            )}
             <button
               onClick={onSignUpClick}
               className="w-full bg-primary text-white py-4 rounded-md font-bold text-lg active:scale-[0.98] transition-all shadow-sm"

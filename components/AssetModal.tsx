@@ -25,7 +25,8 @@ const TRANSACTION_LABELS: Record<string, string> = {
   trade_stake: 'Trade Stake',
   commission_salary: 'Commission Salary',
   commission_salary_revoke: 'Commission Revoked',
-  referral_bonus: 'Referral Bonus',
+  referral_commission: 'Referral Commission',
+  referral_bonus: 'Legacy Referral Bonus',
   tax: 'Platform Tax',
 };
 

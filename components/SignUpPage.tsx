@@ -24,10 +24,13 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
   const captchaRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<any>(null);
   const [hcaptchaSiteKey, setHcaptchaSiteKey] = useState(getConfig().hcaptchaSiteKey || '');
+  const [googleConfig, setGoogleConfig] = useState<{ clientId: string; enabled: boolean } | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     fetchConfig().then((c) => {
       if (c?.hcaptchaSiteKey) setHcaptchaSiteKey(c.hcaptchaSiteKey);
+      setGoogleConfig({ clientId: c.googleClientId || '', enabled: !!c.googleEnabled });
     }).catch(() => {});
   }, []);
 
@@ -89,6 +92,27 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
       setCaptchaToken('');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Continue with Google via Supabase OAuth redirect. On return, App.tsx's onAuthStateChange
+  // fires -> refreshMe() -> /api/auth/me creates the profile and completes sign-up/sign-in.
+  const handleGoogleSignUp = async () => {
+    if (!googleConfig?.enabled) { setError('Google sign up is not configured yet. Please contact support.'); return; }
+    setError('');
+    setLoading(true);
+    setGoogleLoading(true);
+    try {
+      const { error } = await getSupabase().auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) throw error;
+    } catch (e: any) {
+      setError(e?.message || 'Google sign up failed. Please try again.');
+    } finally {
+      setLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -169,6 +193,15 @@ const SignUpPage: React.FC<SignUpPageProps> = ({ onBack, onSuccess, onViewPrivac
             >
               {loading ? 'Creating account...' : 'Sign up with email'}
             </button>
+            {googleConfig?.enabled && (
+              <button
+                onClick={handleGoogleSignUp}
+                disabled={googleLoading || loading}
+                className="w-full bg-white border border-gray-200 text-gray-800 py-3.5 rounded-md font-bold text-lg active:scale-[0.98] transition-all shadow-md disabled:opacity-70 flex items-center justify-center gap-2"
+              >
+                {googleLoading ? <><i className="fa-solid fa-spinner animate-spin"></i></> : <i className="fa-brands fa-google"></i>} Continue with Google
+              </button>
+            )}
             <button
               onClick={onBack}
               className="w-full bg-gold text-white py-3.5 rounded-md font-bold text-lg active:scale-[0.98] transition-all shadow-md"

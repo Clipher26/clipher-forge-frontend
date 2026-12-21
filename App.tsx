@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import api from './api';
 import { getSupabase } from './supabase';
 import { TickerData, User, TransactionRecord, TradeRecord, TradeSubmissionResult, SignalRecord } from './types';
@@ -29,26 +30,10 @@ import SettingsModal from './components/SettingsModal';
 import PasswordModal from './components/PasswordModal';
 import DailyCheckInModal from './components/DailyCheckInModal';
 
-type AppView = 'home' | 'team' | 'financial' | 'assets' | 'mine' | 'trade' | 'admin' | 'investment' | 'login' | 'signup' | 'privacy' | 'refund';
-
-const getInitialView = (): AppView => {
-  const params = new URLSearchParams(window.location.search);
-  const ref = params.get('ref');
-  if (ref) {
-    sessionStorage.setItem('referralCode', ref);
-    window.history.replaceState({}, '', '/');
-    return 'signup';
-  }
-  if (window.location.pathname === '/join') {
-    window.history.replaceState({}, '', '/');
-    const savedRef = sessionStorage.getItem('referralCode');
-    if (savedRef) return 'signup';
-  }
-  return 'home';
-};
-
 const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<AppView>(getInitialView);
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [isTelegramInviteOpen, setIsTelegramInviteOpen] = useState(false);
   const [selectedSymbol, setSelectedSymbol] = useState<string>('BTCUSDT');
   const [tickers, setTickers] = useState<TickerData[]>([]);
@@ -74,11 +59,11 @@ const App: React.FC = () => {
   const [policyView, setPolicyView] = useState<'none' | 'privacy' | 'refund'>('none');
 
   const [activeSignal, setActiveSignal] = useState<any>(null);
+  const [signals, setSignalsState] = useState<SignalRecord[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [tradeRecords, setTradeRecords] = useState<TradeRecord[]>([]);
   const [totalTaxEarned, setTotalTaxEarned] = useState<number>(0);
   const [adminWalletAddress, setAdminWalletAddress] = useState<string>('');
-  const [signals, setSignals] = useState<SignalRecord[]>([]);
 
   const applyUser = useCallback((u: any | null) => {
     if (!u) { setUser(null); return; }
@@ -99,6 +84,23 @@ const App: React.FC = () => {
   useEffect(() => {
     if (user) { refreshUser(); loadTradesAndTransactions(); }
   }, [user?.id]);
+
+  // Handle referral ?ref=... and /join from URL (traditional routing)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('ref');
+    if (ref) {
+      sessionStorage.setItem('referralCode', ref);
+      window.history.replaceState({}, '', location.pathname);
+      navigate('/signup');
+      return;
+    }
+    if (location.pathname === '/join') {
+      window.history.replaceState({}, '', '/');
+      const savedRef = sessionStorage.getItem('referralCode');
+      if (savedRef) navigate('/signup');
+    }
+  }, [location, navigate]);
 
   useEffect(() => {
     // Bootstrap session via Supabase (persisted) -> backend profile
@@ -176,19 +178,6 @@ const App: React.FC = () => {
     return () => { mounted = false; clearInterval(interval); };
   }, []);
 
-  const handleUpdateUserList = async (userId: string, updates: Partial<User>) => {
-    try {
-      const res = await api.patch(`/api/users/${userId}`, updates);
-      const updatedUser = res.data;
-      setAllUsers(prev => (Array.isArray(prev) ? prev : []).map(u => u.id === userId ? updatedUser : u));
-      if (user?.id === userId) applyUser(updatedUser);
-    } catch (e) {
-      console.error("Failed to update user", e);
-      setAllUsers(prev => (Array.isArray(prev) ? prev : []).map(u => u.id === userId ? { ...u, ...updates } : u));
-      if (user?.id === userId) setUser(prev => prev ? { ...prev, ...updates } as User : null);
-    }
-  };
-
   const refreshUser = async () => {
     if (!user?.id) return;
     try {
@@ -207,13 +196,13 @@ const App: React.FC = () => {
     if (tx.status === 'fulfilled' && Array.isArray(tx.value.data)) setTransactions(tx.value.data);
     if (sg.status === 'fulfilled' && Array.isArray(sg.value.data)) {
       const loadedSignals = sg.value.data;
-      setSignals(loadedSignals);
+      setSignalsState(loadedSignals);
       setActiveSignal(loadedSignals[0] || null);
     }
   };
 
   const handlePlaceTrade = async (symbol: string, direction: 'CALL' | 'PUT', amount: number, _entryPriceStr: string, yieldRate: number, periodLabel: string, signalId?: string): Promise<TradeSubmissionResult | undefined> => {
-    if (!user) { setCurrentView('login'); return; }
+    if (!user) { return; }
     try {
       const response = await api.post('/api/order', { symbol, direction, amount, period: periodLabel, signalId });
       if (response.data.success) {
@@ -266,16 +255,11 @@ const App: React.FC = () => {
       case 'about': setIsAboutModalOpen(true); break;
       case 'password': setIsPasswordModalOpen(true); break;
       case 'settings': setIsSettingsModalOpen(true); break;
-      case 'admin': setCurrentView('admin'); break;
-      case 'investment': setCurrentView('investment'); break;
+      case 'admin': navigate('/admin'); break;
+      case 'investment': navigate('/investment'); break;
       case 'notifications': setIsNotificationsModalOpen(true); break;
       default: break;
     }
-  };
-
-  const handleAuthenticatedView = (view: AppView) => {
-    if (!user) { setCurrentView('login'); return; }
-    setCurrentView(view);
   };
 
   const handleLogout = async () => {
@@ -284,53 +268,49 @@ const App: React.FC = () => {
     setUser(null);
     setIsDailyCheckInOpen(false);
     setIsTelegramInviteOpen(false);
-    setCurrentView('home');
+    navigate('/');
   };
 
   const handleSignUpSuccess = (u: User) => {
     applyUser(u);
-    setCurrentView('home');
-    setIsTelegramInviteOpen(true);
+    navigate('/');
   };
 
   const handleLoginSuccess = (u: User) => {
     applyUser(u);
-    setCurrentView((u as any).isAdmin ? 'admin' : 'home');
-    setIsTelegramInviteOpen(true);
+    navigate((u as any).isAdmin ? '/admin' : '/');
   };
 
-  if (isPasswordRecoveryOpen) return <PasswordModal isOpen onClose={() => { setIsPasswordRecoveryOpen(false); setCurrentView('login'); }} user={null} recovery />;
-  if (currentView === 'signup') return <SignUpPage onBack={() => setCurrentView('login')} onSuccess={handleSignUpSuccess} onViewPrivacy={() => setCurrentView('privacy')} onViewRefund={() => setCurrentView('refund')} />;
-  if (currentView === 'privacy') return <PrivacyPolicy onBack={() => setCurrentView('signup')} />;
-  if (currentView === 'refund') return <RefundPolicy onBack={() => setCurrentView('signup')} />;
-  if (currentView === 'login') return <LoginPage onBack={() => setCurrentView('home')} onLoginSuccess={handleLoginSuccess} onSignUpClick={() => setCurrentView('signup')} onForgetPassword={() => setIsServiceModalOpen(true)} />;
+  const handleUpdateUserList = async (userId: string, updates: Partial<User>) => {
+    try {
+      const res = await api.patch(`/api/users/${userId}`, updates);
+      const updatedUser = res.data;
+      setAllUsers(prev => (Array.isArray(prev) ? prev : []).map(u => u.id === userId ? updatedUser : u));
+      if (user?.id === userId) applyUser(updatedUser);
+    } catch (e) {
+      console.error("Failed to update user", e);
+      setAllUsers(prev => (Array.isArray(prev) ? prev : []).map(u => u.id === userId ? { ...u, ...updates } : u));
+      if (user?.id === userId) setUser(prev => prev ? { ...prev, ...updates } as User : null);
+    }
+  };
 
-  return (
-    <div className="flex flex-col min-h-[100dvh] w-full bg-white max-w-md mx-auto relative shadow-xl">
-      {user?.isAdmin && currentView === 'admin' && (
-        <AdminDashboard
-          isOpen={true}
-          onClose={() => setCurrentView('home')}
-          users={allUsers}
-          onUpdateUser={handleUpdateUserList}
-          signals={signals}
-          totalTaxEarned={totalTaxEarned}
-          onWithdrawTax={handleWithdrawTax}
-          adminWalletAddress={adminWalletAddress}
-          onUpdateAdminWallet={setAdminWalletAddress}
-        />
-      )}
+  const referCode = user?.invitationCode || '';
 
-      {currentView === 'home' && (
+  const HomePage = () => {
+    if (!user) {
+      return (
+        <LoginPage onBack={() => navigate('/')} onLoginSuccess={handleLoginSuccess} onSignUpClick={() => navigate('/signup')} onForgetPassword={() => setIsServiceModalOpen(true)} />
+      );
+    }
+    return (
+      <>
         <header className="bg-primary h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center px-4 justify-between sticky top-0 z-50 shadow-sm">
-          <button onClick={() => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }} className="flex min-h-11 items-center gap-2">
-            {!user ? <span className="text-white text-xs font-bold uppercase">Sign in / Sign up</span> : <span className="text-white text-xs font-bold uppercase">Profile</span>}
+          <button onClick={() => navigate('/mine')} className="flex min-h-11 items-center gap-2">
+            <span className="text-white text-xs font-bold uppercase">Profile</span>
           </button>
           <div className="flex items-center gap-2"><i className="fa-solid fa-globe text-white text-lg"></i></div>
         </header>
-      )}
 
-      {currentView === 'home' && (
         <div className="flex-1 animate-in fade-in duration-300">
           <div className="bg-white px-4 py-6 border-b border-gray-100 flex items-center justify-center gap-3 sm:gap-5">
             <div className="relative w-14 h-14 shrink-0 sm:w-16 sm:h-16"><img src="/logo.png" alt="Clipher Forge Exchange" className="w-full h-full object-contain" /></div>
@@ -345,10 +325,10 @@ const App: React.FC = () => {
           </div>
           <section className="grid grid-cols-5 py-4 px-1 sm:px-2 bg-white border-b border-gray-50">
             {[
-              { icon: 'fa-indian-rupee-sign', label: 'Recharge', action: () => handleAuthenticatedView('assets'), color: 'text-orange-500' },
-              { icon: 'fa-money-bills', label: 'Withdraw', action: () => handleAuthenticatedView('assets'), color: 'text-purple-600' },
+              { icon: 'fa-indian-rupee-sign', label: 'Recharge', action: () => navigate('/assets'), color: 'text-orange-500' },
+              { icon: 'fa-money-bills', label: 'Withdraw', action: () => navigate('/assets'), color: 'text-purple-600' },
               { icon: 'fa-cube', label: 'APP', action: () => setIsAppDownloadModalOpen(true), color: 'text-purple-400' },
-              { icon: 'fa-share-nodes', label: 'Share', action: () => setCurrentView('mine'), color: 'text-orange-300' },
+              { icon: 'fa-share-nodes', label: 'Share', action: () => navigate('/mine'), color: 'text-orange-300' },
               { icon: 'fa-headset', label: 'Service', action: () => setIsServiceModalOpen(true), color: 'text-orange-400' },
             ].map((item, idx) => (
               <button key={idx} onClick={item.action} className="flex min-w-0 min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
@@ -359,7 +339,7 @@ const App: React.FC = () => {
           </section>
           <button
             type="button"
-            onClick={() => user ? setIsDailyCheckInOpen(true) : setCurrentView('login')}
+            onClick={() => setIsDailyCheckInOpen(true)}
             className="mx-3 mt-3 flex min-h-[58px] w-[calc(100%_-_1.5rem)] items-center justify-between gap-3 rounded-xl border border-[#e5bd4c]/30 bg-[#fff9e8] px-4 text-left transition active:bg-[#fff3cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:mx-4 sm:w-[calc(100%_-_2rem)]"
           >
             <span className="flex min-w-0 items-center gap-3">
@@ -393,7 +373,7 @@ const App: React.FC = () => {
                 <button
                   type="button"
                   key={t.symbol}
-                  onClick={() => { setSelectedSymbol(t.symbol); handleAuthenticatedView('trade'); }}
+                  onClick={() => { setSelectedSymbol(t.symbol); navigate('/trade'); }}
                   className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 sm:px-4 py-4 border-b border-gray-50 text-left active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
                 >
                   <div className="min-w-0 flex items-center gap-2 sm:gap-3">
@@ -409,86 +389,141 @@ const App: React.FC = () => {
             })}
           </main>
         </div>
-      )}
 
-      {currentView === 'financial' && <FinancialView onSelectCoin={(s) => { setSelectedSymbol(s); handleAuthenticatedView('trade'); }} tickers={tickers} onBack={() => setCurrentView('home')} />}
-      {currentView === 'team' && <TeamView onBack={() => setCurrentView('home')} />}
-      {currentView === 'mine' && <ProfileModal isOpen={true} onClose={() => setCurrentView('home')} user={user} onSignOut={handleLogout} onNavigate={handleProfileNavigation} referCode={user?.invitationCode || ''} />}
-      {currentView === 'assets' && user && <AssetModal isOpen={true} onClose={() => setCurrentView('home')} user={user} transactions={transactions} trades={tradeRecords} onRecharge={() => setIsRechargeModalOpen(true)} onWithdraw={() => setIsWithdrawalModalOpen(true)} onInvite={() => setIsReferModalOpen(true)} onSalary={() => setIsSalaryModalOpen(true)} />}
-      {currentView === 'trade' && <TradeView symbol={selectedSymbol} ticker={tickers.find(t => t.symbol === selectedSymbol) || null} user={user} onBack={() => setCurrentView('home')} onPlaceTrade={handlePlaceTrade} onViewHistory={() => { loadTradesAndTransactions(); setCurrentView('assets'); }} activeSignal={activeSignal} />}
-      {currentView === 'investment' && <InvestmentView user={user} onBack={() => setCurrentView('home')} />}
-
-      {currentView !== 'admin' && (
         <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] grid grid-cols-6 z-40" aria-label="Main navigation">
           {[
-            { icon: 'fa-house-chimney', label: 'Home', action: () => setCurrentView('home'), active: currentView === 'home' },
-            { icon: 'fa-users-viewfinder', label: 'Team', action: () => handleAuthenticatedView('team'), active: currentView === 'team' },
-            { icon: 'fa-chart-pie', label: 'Financial', action: () => handleAuthenticatedView('financial'), active: currentView === 'financial' },
-            { icon: 'fa-wallet', label: 'Assets', action: () => handleAuthenticatedView('assets'), active: currentView === 'assets' },
-            { icon: 'fa-coins', label: 'Investment', action: () => handleAuthenticatedView('investment'), active: currentView === 'investment' },
-            { icon: 'fa-user-astronaut', label: 'Mine', action: () => { if (!user) setCurrentView('login'); else setCurrentView('mine'); }, active: currentView === 'mine' },
+            { icon: 'fa-house-chimney', label: 'Home', href: '/', active: true },
+            { icon: 'fa-users-viewfinder', label: 'Team', href: '/team' },
+            { icon: 'fa-chart-pie', label: 'Financial', href: '/financial' },
+            { icon: 'fa-wallet', label: 'Assets', href: '/assets' },
+            { icon: 'fa-coins', label: 'Investment', href: '/investment' },
+            { icon: 'fa-user-astronaut', label: 'Mine', href: '/mine' },
           ].map((btn, idx) => (
-            <button key={idx} onClick={btn.action} aria-current={btn.active ? 'page' : undefined} className={`flex min-w-0 min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${btn.active ? 'text-primary' : 'text-gray-400'}`}>
+            <button key={idx} onClick={() => navigate(btn.href)} className={`flex min-w-0 min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary text-gray-400`}>
               <i className={`fa-solid ${btn.icon} text-base sm:text-lg`} aria-hidden="true"></i>
               <span className="w-full px-0.5 text-center text-[9px] min-[360px]:text-[10px] font-bold leading-tight break-words">{btn.label}</span>
             </button>
           ))}
         </nav>
-      )}
+      </>
+    );
+  };
 
-{isRechargeModalOpen && <RechargeModal isOpen={isRechargeModalOpen} onClose={() => setIsRechargeModalOpen(false)} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} />}
-{isWithdrawalModalOpen && <WithdrawalModal isOpen={isWithdrawalModalOpen} onClose={() => setIsWithdrawalModalOpen(false)} onOpenSettings={() => { setIsWithdrawalModalOpen(false); setCurrentView('mine'); setIsSettingsModalOpen(true); }} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} user={user} />}
-      {isServiceModalOpen && <ServiceModal isOpen={isServiceModalOpen} onClose={() => setIsServiceModalOpen(false)} email="customersupport@clipherforgeexchange.com" />}
-      {isRechargeRecordModalOpen && <RechargeRecordModal isOpen={isRechargeRecordModalOpen} onClose={() => setIsRechargeRecordModalOpen(false)} />}
-      <AboutModal isOpen={isAboutModalOpen} onClose={() => setIsAboutModalOpen(false)} />
-      {isWithdrawalMethodModalOpen && <WithdrawalMethodModal isOpen={isWithdrawalMethodModalOpen} onClose={() => setIsWithdrawalMethodModalOpen(false)} currentAddress={user?.withdrawalMethod} onSave={(addr) => { if (user) handleUpdateUserList(user.id, { withdrawalMethod: addr } as any); }} />}
-      {isContractOrderModalOpen && <ContractOrderModal isOpen={isContractOrderModalOpen} onClose={() => setIsContractOrderModalOpen(false)} trades={tradeRecords} />}
-      {isWithdrawRecordModalOpen && <WithdrawRecordModal isOpen={isWithdrawRecordModalOpen} onClose={() => setIsWithdrawRecordModalOpen(false)} />}
-      {isReferModalOpen && user && <ReferModal isOpen={isReferModalOpen} onClose={() => setIsReferModalOpen(false)} referCode={user.invitationCode} />}
-      {isSalaryModalOpen && user && <SalaryModal isOpen={isSalaryModalOpen} onClose={() => setIsSalaryModalOpen(false)} user={user} onClaim={() => { const updated = {...user, balance: (user.balance||0) + 10, salaryClaimed: true}; setUser(updated); handleUpdateUserList(user.id, { balance: updated.balance, salaryClaimed: true } as any); setIsSalaryModalOpen(false); alert('Tier reward successfully injected.'); }} />}
-      {isAppDownloadModalOpen && <AppDownloadModal isOpen={isAppDownloadModalOpen} onClose={() => setIsAppDownloadModalOpen(false)} />}
-      {isNotificationsModalOpen && <NotificationsModal isOpen={isNotificationsModalOpen} onClose={() => setIsNotificationsModalOpen(false)} />}
-      {user && <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} user={user} onNavigatePolicy={(v) => { setIsSettingsModalOpen(false); setPolicyView(v); }} onUpdateUser={handleUpdateUserList} onRefreshUser={refreshMe} onDeleted={handleLogout} />}
-      {user && <PasswordModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} user={user} />}
-      {user && isDailyCheckInOpen && <DailyCheckInModal key={user.id} isOpen={isDailyCheckInOpen} onClose={closeDailyCheckIn} />}
-      {policyView === 'privacy' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><PrivacyPolicy onBack={() => setPolicyView('none')} /></div>}
-      {policyView === 'refund' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><RefundPolicy onBack={() => setPolicyView('none')} /></div>}
-      {isTelegramInviteOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 sm:p-6">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="telegram-invite-title"
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 text-center shadow-2xl"
-          >
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-sky-100 text-sky-500">
-              <i className="fa-brands fa-telegram text-3xl" aria-hidden="true"></i>
-            </div>
-            <h2 id="telegram-invite-title" className="text-lg font-black text-gray-900">
-              Join us on Telegram
-            </h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Connect with the Clipher Forge community for updates.
-            </p>
-            <a
-              href="https://t.me/+IphfEsPFCtcwYzc0"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 block w-full rounded-xl bg-sky-500 px-4 py-3 text-sm font-black text-white hover:bg-sky-600"
+  return (
+    <BrowserRouter>
+      <div className="flex flex-col min-h-[100dvh] w-full bg-white max-w-md mx-auto relative shadow-xl">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+
+          <Route path="/login" element={
+            <>{!user ? <LoginPage onBack={() => navigate('/')} onLoginSuccess={handleLoginSuccess} onSignUpClick={() => navigate('/signup')} onForgetPassword={() => setIsServiceModalOpen(true)} /> : <Navigate to="/" replace />}</>
+          } />
+
+          <Route path="/signup" element={
+            <SignUpPage onBack={() => navigate('/login')} onSuccess={handleSignUpSuccess} onViewPrivacy={() => navigate('/privacy')} onViewRefund={() => navigate('/refund')} />
+          } />
+
+          <Route path="/privacy" element={
+            <PrivacyPolicy onBack={() => navigate('/signup')} />
+          } />
+
+          <Route path="/refund" element={
+            <RefundPolicy onBack={() => navigate('/signup')} />
+          } />
+
+          <Route path="/team" element={
+            <>{!user ? <Navigate to="/login" replace /> : <TeamView onBack={() => navigate('/')} />}</>
+          } />
+
+          <Route path="/financial" element={
+            <>{!user ? <Navigate to="/login" replace /> : <FinancialView onSelectCoin={(s) => { setSelectedSymbol(s); navigate('/trade'); }} tickers={tickers} onBack={() => navigate('/')} />}</>
+          } />
+
+          <Route path="/assets" element={
+            <>{!user ? <Navigate to="/login" replace /> : <AssetModal isOpen={true} onClose={() => navigate('/')} user={user} transactions={transactions} trades={tradeRecords} onRecharge={() => setIsRechargeModalOpen(true)} onWithdraw={() => setIsWithdrawalModalOpen(true)} onInvite={() => setIsReferModalOpen(true)} onSalary={() => setIsSalaryModalOpen(true)} />}</>
+          } />
+
+          <Route path="/trade" element={
+            <>{!user ? <Navigate to="/login" replace /> : <TradeView symbol={selectedSymbol} ticker={tickers.find(t => t.symbol === selectedSymbol) || null} user={user} onBack={() => navigate('/')} onPlaceTrade={handlePlaceTrade} onViewHistory={() => { loadTradesAndTransactions(); navigate('/assets'); }} activeSignal={activeSignal} />}</>
+          } />
+
+          <Route path="/investment" element={
+            <>{!user ? <Navigate to="/login" replace /> : <InvestmentView user={user} onBack={() => navigate('/')} />}</>
+          } />
+
+          <Route path="/mine" element={
+            <>{!user ? <Navigate to="/login" replace /> : <ProfileModal isOpen={true} onClose={() => navigate('/')} user={user} onSignOut={handleLogout} onNavigate={handleProfileNavigation} referCode={referCode} />}</>
+          } />
+
+          <Route path="/admin" element={
+            <>{!user || !user.isAdmin ? <Navigate to="/login" replace /> : <AdminDashboard
+              isOpen={true}
+              onClose={() => navigate('/')}
+              users={allUsers}
+              onUpdateUser={handleUpdateUserList}
+              signals={signals}
+              totalTaxEarned={totalTaxEarned}
+              onWithdrawTax={handleWithdrawTax}
+              adminWalletAddress={adminWalletAddress}
+              onUpdateAdminWallet={setAdminWalletAddress}
+            />}</>
+          } />
+        </Routes>
+
+        {isRechargeModalOpen && <RechargeModal isOpen={isRechargeModalOpen} onClose={() => setIsRechargeModalOpen(false)} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} />}
+        {isWithdrawalModalOpen && <WithdrawalModal isOpen={isWithdrawalModalOpen} onClose={() => setIsWithdrawalModalOpen(false)} onOpenSettings={() => { setIsWithdrawalModalOpen(false); navigate('/mine'); setIsSettingsModalOpen(true); }} onSuccess={async () => { try { const me = await api.get('/api/auth/me'); applyUser({ ...me.data, balance: Number(me.data?.balance) || 0 } as User); } catch {} try { const [tr, tx] = await Promise.all([api.get('/api/trades').catch(()=>({data:[]})), api.get('/api/transactions').catch(()=>({data:[]}))]); setTradeRecords(Array.isArray(tr.data)?tr.data:[]); setTransactions(Array.isArray(tx.data)?tx.data:[]);} catch {} }} user={user} />}
+        {isServiceModalOpen && <ServiceModal isOpen={isServiceModalOpen} onClose={() => setIsServiceModalOpen(false)} email="customersupport@clipherforgeexchange.com" />}
+        {isRechargeRecordModalOpen && <RechargeRecordModal isOpen={isRechargeRecordModalOpen} onClose={() => setIsRechargeRecordModalOpen(false)} />}
+        <AboutModal isOpen={isAboutModalOpen} onClose={() => setIsAboutModalOpen(false)} />
+        {isWithdrawalMethodModalOpen && <WithdrawalMethodModal isOpen={isWithdrawalMethodModalOpen} onClose={() => setIsWithdrawalMethodModalOpen(false)} currentAddress={user?.withdrawalMethod} onSave={(addr) => { if (user) handleUpdateUserList(user.id, { withdrawalMethod: addr } as any); }} />}
+        {isContractOrderModalOpen && <ContractOrderModal isOpen={isContractOrderModalOpen} onClose={() => setIsContractOrderModalOpen(false)} trades={tradeRecords} />}
+        {isWithdrawRecordModalOpen && <WithdrawRecordModal isOpen={isWithdrawRecordModalOpen} onClose={() => setIsWithdrawRecordModalOpen(false)} />}
+        {isReferModalOpen && user && <ReferModal isOpen={isReferModalOpen} onClose={() => setIsReferModalOpen(false)} referCode={referCode} />}
+        {isSalaryModalOpen && user && <SalaryModal isOpen={isSalaryModalOpen} onClose={() => setIsSalaryModalOpen(false)} user={user} onClaim={() => { const updated = {...user, balance: (user.balance||0) + 10, salaryClaimed: true}; setUser(updated); handleUpdateUserList(user.id, { balance: updated.balance, salaryClaimed: true } as any); setIsSalaryModalOpen(false); alert('Tier reward successfully injected.'); }} />}
+        {isAppDownloadModalOpen && <AppDownloadModal isOpen={isAppDownloadModalOpen} onClose={() => setIsAppDownloadModalOpen(false)} />}
+        {isNotificationsModalOpen && <NotificationsModal isOpen={isNotificationsModalOpen} onClose={() => setIsNotificationsModalOpen(false)} />}
+        {user && <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} user={user} onNavigatePolicy={(v) => { setIsSettingsModalOpen(false); setPolicyView(v); }} onUpdateUser={handleUpdateUserList} onRefreshUser={refreshMe} onDeleted={handleLogout} />}
+        {user && <PasswordModal isOpen={isPasswordModalOpen} onClose={() => setIsPasswordModalOpen(false)} user={user} />}
+        {user && isDailyCheckInOpen && <DailyCheckInModal key={user.id} isOpen={isDailyCheckInOpen} onClose={closeDailyCheckIn} />}
+        {policyView === 'privacy' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><PrivacyPolicy onBack={() => setPolicyView('none')} /></div>}
+        {policyView === 'refund' && <div className="fixed inset-0 z-[120] bg-white overflow-hidden"><RefundPolicy onBack={() => setPolicyView('none')} /></div>}
+        {isTelegramInviteOpen && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 sm:p-6">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="telegram-invite-title"
+              className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 text-center shadow-2xl"
             >
-              Join Telegram
-            </a>
-            <button
-              type="button"
-              onClick={() => setIsTelegramInviteOpen(false)}
-              className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </section>
-        </div>
-      )}
-    </div>
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-sky-100 text-sky-500">
+                <i className="fa-brands fa-telegram text-3xl" aria-hidden="true"></i>
+              </div>
+              <h2 id="telegram-invite-title" className="text-lg font-black text-gray-900">
+                Join us on Telegram
+              </h2>
+              <p className="mt-2 text-sm text-gray-600">
+                Connect with the Clipher Forge community for updates.
+              </p>
+              <a
+                href="https://t.me/+IphfEsPFCtcwYzc0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 block w-full rounded-xl bg-sky-500 px-4 py-3 text-sm font-black text-white hover:bg-sky-600"
+              >
+                Join Telegram
+              </a>
+              <button
+                type="button"
+                onClick={() => setIsTelegramInviteOpen(false)}
+                className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+            </section>
+          </div>
+        )}
+      </div>
+    </BrowserRouter>
   );
 };
 

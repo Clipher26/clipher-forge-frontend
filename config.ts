@@ -5,6 +5,8 @@ export interface ClientConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
   hcaptchaSiteKey: string;
+  googleClientId: string;
+  googleEnabled: boolean;
 }
 
 let cached: ClientConfig | null = null;
@@ -19,6 +21,8 @@ export async function fetchConfig(): Promise<ClientConfig> {
       supabaseUrl: (import.meta as any).env?.VITE_SUPABASE_URL || '',
       supabaseAnonKey: (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '',
       hcaptchaSiteKey: (import.meta as any).env?.VITE_HCAPTCHA_SITEKEY || '',
+      googleClientId: (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '',
+      googleEnabled: !!(import.meta as any).env?.VITE_GOOGLE_CLIENT_ID,
     };
     try {
       const res = await fetch('/api/config');
@@ -28,6 +32,8 @@ export async function fetchConfig(): Promise<ClientConfig> {
         supabaseUrl: data.supabaseUrl || fallback.supabaseUrl,
         supabaseAnonKey: data.supabaseAnonKey || fallback.supabaseAnonKey,
         hcaptchaSiteKey: data.hcaptchaSiteKey || fallback.hcaptchaSiteKey || '',
+        googleClientId: data.googleClientId || fallback.googleClientId,
+        googleEnabled: data.googleEnabled ?? fallback.googleEnabled,
       };
     } catch (e) {
       console.warn('[config] Using fallback config:', e);
@@ -45,6 +51,8 @@ export function getConfig(): ClientConfig {
     supabaseUrl: (import.meta as any).env?.VITE_SUPABASE_URL || '',
     supabaseAnonKey: (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || '',
     hcaptchaSiteKey: (import.meta as any).env?.VITE_HCAPTCHA_SITEKEY || '',
+    googleClientId: (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || '',
+    googleEnabled: !!(import.meta as any).env?.VITE_GOOGLE_CLIENT_ID,
   };
 }
 
