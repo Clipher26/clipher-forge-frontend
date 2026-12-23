@@ -7,24 +7,31 @@ interface WithdrawalMethodModalProps {
   onSave: (address: string) => void;
 }
 
-type Chain = 'TRC20' | 'BEP20';
+type Chain = 'BEP20' | 'TON' | 'ETH';
 
-const parseAddresses = (raw?: string): { TRC20: string; BEP20: string } => {
-  if (!raw) return { TRC20: '', BEP20: '' };
+const CHAIN_CONFIG: Record<string, { label: string; icon: string; iconSolid?: boolean; placeholder: string }> = {
+  BEP20: { label: 'BEP20 · BSC', icon: 'bnb', placeholder: '0x...' },
+  TON:   { label: 'TON · Open Network', icon: 'coins', iconSolid: true, placeholder: 'UQ...' },
+  ETH:   { label: 'ETH · Ethereum', icon: 'ethereum', placeholder: '0x...' },
+  SOL:   { label: 'SOL · Solana', icon: 'money-bill-wave', iconSolid: true, placeholder: 'So1...' },
+};
+
+const parseAddresses = (raw?: string): { BEP20: string; TON: string; ETH: string; SOL: string } => {
+  if (!raw) return { BEP20: '', TON: '', ETH: '', SOL: '' };
   if (raw.trim().startsWith('{')) {
     try {
       const parsed = JSON.parse(raw);
-      return { TRC20: parsed.TRC20 || '', BEP20: parsed.BEP20 || '' };
+      return { BEP20: parsed.BEP20 || '', TON: parsed.TON || '', ETH: parsed.ETH || '', SOL: parsed.SOL || '' };
     } catch {
-      return { TRC20: raw, BEP20: '' };
+      return { BEP20: raw, TON: '', ETH: '', SOL: '' };
     }
   }
-  return { TRC20: raw, BEP20: '' };
+  return { BEP20: raw, TON: '', ETH: '', SOL: '' };
 };
 
 const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, onClose, currentAddress, onSave }) => {
-  const [chain, setChain] = useState<Chain>('TRC20');
-  const [addresses, setAddresses] = useState<{ TRC20: string; BEP20: string }>(parseAddresses(currentAddress));
+  const [chain, setChain] = useState<Chain>('BEP20');
+  const [addresses, setAddresses] = useState<{ BEP20: string; TON: string; ETH: string; SOL: string }>(parseAddresses(currentAddress));
   const [isSaving, setIsSaving] = useState(false);
 
   // Keep internal state in sync with the latest bound address (e.g. after a refresh)
@@ -39,7 +46,7 @@ const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, o
 
   const handleSave = async () => {
     if (!isValid) {
-      alert(chain === 'TRC20' ? 'Invalid TRC-20 address format.' : 'Invalid BEP-20 address format.');
+      alert(`Invalid ${chain} address format.`);
       return;
     }
     setIsSaving(true);
@@ -74,25 +81,29 @@ const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, o
               <i className="fa-solid fa-link text-2xl"></i>
             </div>
             <h3 className="text-lg font-black text-gray-800 uppercase italic tracking-tighter">Bind Wallet</h3>
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">USDT · TRC20 or BEP20</p>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">USDT · BEP20, TON, ETH or SOL</p>
           </div>
 
           {/* Network selector */}
-          <div className="grid grid-cols-2 gap-3">
-            {(['TRC20', 'BEP20'] as Chain[]).map((c) => (
-              <button
-                key={c}
-                onClick={() => setChain(c)}
-                className={`rounded-xl border-2 p-3 text-center transition-all ${chain === c ? 'border-primary bg-primary/5' : 'border-gray-100 bg-gray-50'}`}
-              >
-                <p className={`text-[10px] font-black uppercase ${chain === c ? 'text-primary' : 'text-gray-500'}`}>
-                  {c === 'TRC20' ? 'TRC20 · Tron' : 'BEP20 · BSC'}
-                </p>
-                <p className="text-[9px] text-gray-400 mt-0.5">
-                  {addresses[c] ? 'Bound' : 'Not set'}
-                </p>
-              </button>
-            ))}
+          <div className="grid grid-cols-3 gap-3">
+            {(['BEP20', 'TON', 'ETH', 'SOL'] as Chain[]).map((c) => {
+              const cfg = CHAIN_CONFIG[c];
+              return (
+                <button
+                  key={c}
+                  onClick={() => setChain(c)}
+                  className={`rounded-xl border-2 p-3 text-center transition-all ${chain === c ? 'border-primary bg-primary/5' : 'border-gray-100 bg-gray-50'}`}
+                >
+                  <i className={`fa-${cfg.iconSolid ? 'solid' : 'brands'} fa-${cfg.icon} text-lg mb-1 block ${chain === c ? 'text-primary' : 'text-gray-400'}`}></i>
+                  <p className={`text-[10px] font-black uppercase ${chain === c ? 'text-primary' : 'text-gray-500'}`}>
+                    {cfg.label}
+                  </p>
+                  <p className="text-[9px] text-gray-400 mt-0.5">
+                    {addresses[c] ? 'Bound' : 'Not set'}
+                  </p>
+                </button>
+              );
+            })}
           </div>
 
           <div className="space-y-4">
@@ -108,27 +119,26 @@ const WithdrawalMethodModal: React.FC<WithdrawalMethodModalProps> = ({ isOpen, o
 
             <div className="space-y-1">
               <label className="text-[10px] text-gray-400 font-black uppercase tracking-widest ml-1">
-                USDT ({chain === 'TRC20' ? 'TRC-20' : 'BEP-20'}) Address
+                USDT ({chain === 'BEP20' ? 'BEP-20' : chain === 'TON' ? 'TON' : chain === 'ETH' ? 'ERC-20' : 'SOL'}) Address
               </label>
               <input
                 type="text"
                 value={currentAddr}
                 onChange={(e) => handleAddressChange(e.target.value)}
-                placeholder={chain === 'TRC20' ? 'T...' : '0x...'}
+                placeholder={CHAIN_CONFIG[chain].placeholder}
                 className="w-full min-w-0 bg-gray-50 border border-gray-100 rounded-xl py-4 px-4 text-xs font-mono text-gray-800 focus:border-primary outline-none transition-all"
                 title={currentAddr || undefined}
               />
             </div>
 
-            {/* Show both bound addresses summary */}
+            {/* Show all bound addresses summary */}
             <div className="bg-gray-50 rounded-xl p-3 space-y-1">
               <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Bound Addresses</p>
-              <p className="text-[9px] text-gray-600 font-mono break-all leading-relaxed" title={addresses.TRC20 || undefined}>
-                TRC20: {addresses.TRC20 || 'Not set'}
-              </p>
-              <p className="text-[9px] text-gray-600 font-mono break-all leading-relaxed" title={addresses.BEP20 || undefined}>
-                BEP20: {addresses.BEP20 || 'Not set'}
-              </p>
+              {(['BEP20', 'TON', 'ETH', 'SOL'] as Chain[]).map((c) => (
+                <p key={c} className="text-[9px] text-gray-600 font-mono break-all leading-relaxed" title={addresses[c] || undefined}>
+                  {c}: {addresses[c] || 'Not set'}
+                </p>
+              ))}
             </div>
           </div>
         </div>

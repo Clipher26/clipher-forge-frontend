@@ -517,7 +517,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {activeTab === 'WITHDRAWALS' && (
-          <AdminWithdrawals users={safeUsers} />
+          <AdminWithdrawals users={safeUsers} adminEmail={adminEmail} />
         )}
 
         {activeTab === 'MESSAGES' && (
@@ -574,7 +574,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       <footer className="shrink-0 border-t border-white/5 bg-black px-2 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center sm:px-4 sm:py-4">
-        <p className="break-words text-[7px] text-gray-600 font-black uppercase tracking-[0.15em] sm:text-[8px] sm:tracking-[0.5em]">Forge Global Management System v1.1.0</p>
+        <p className="break-words text-[7px] text-gray-600 font-black uppercase tracking-[0.15em] sm:text-[8px] sm:tracking-[0.5em]">Forge Global Management System v1.2</p>
       </footer>
     </div>
   );

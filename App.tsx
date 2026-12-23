@@ -556,8 +556,11 @@ const App: React.FC = () => {
               </button>
             </section>
           </div>
-        )}
-      </div>
+            )}
+          <div className="shrink-0 border-t border-gray-100 bg-gray-50 px-4 py-3 text-center">
+            <p className="break-words text-[8px] text-gray-500 font-black uppercase tracking-[0.15em] sm:text-[9px]">Clipher Forge Global Exchange · v1.2</p>
+          </div>
+        </div>
   );
 };
 

@@ -126,6 +126,7 @@ export interface User {
   isRechargeBlocked?: boolean;
   withdrawalMethod?: string;
   withdrawalPin?: string;   // hashed withdrawal PIN (sha256)
+  withdrawalBlockUntil?: string;   // ISO timestamp; withdrawals blocked until this time
   isAdmin?: boolean;
   adminRole?: 'SUPER_ADMIN' | 'ADMIN' | 'MODERATOR' | 'SUPPORT';
   // VIP approval gate: false => only VIP1 purchasable until admin approves higher tiers

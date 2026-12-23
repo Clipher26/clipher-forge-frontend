@@ -4,6 +4,7 @@ import { User } from '../types';
 
 interface AdminWithdrawalsProps {
   users: User[];
+  adminEmail?: string;
 }
 
 type WR = {
@@ -23,7 +24,7 @@ type WR = {
   createdAt?: string;
 };
 
-const AdminWithdrawals: React.FC<AdminWithdrawalsProps> = ({ users }) => {
+const AdminWithdrawals: React.FC<AdminWithdrawalsProps> = ({ users, adminEmail }) => {
   const [items, setItems] = useState<WR[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,6 +75,23 @@ const AdminWithdrawals: React.FC<AdminWithdrawalsProps> = ({ users }) => {
       await load();
     } catch (e: any) {
       setError(e?.response?.data?.message || 'Action failed.');
+    } finally {
+      actionLock.current = null;
+      setBusy(null);
+    }
+  };
+
+  const notifyInvalidWallet = async (id: string) => {
+    if (!window.confirm('Send invalid-wallet notice to the user? It will be delivered 10 minutes after approval.')) return;
+    if (actionLock.current) return;
+    actionLock.current = id;
+    setBusy(id);
+    try {
+      await api.post(`/api/admin/withdrawals/${id}/notify-invalid-wallet`);
+      await load();
+      window.alert('Invalid-wallet notice scheduled for delivery 10 minutes after approval.');
+    } catch (e: any) {
+      setError(e?.response?.data?.message || 'Failed to schedule notice.');
     } finally {
       actionLock.current = null;
       setBusy(null);
@@ -179,7 +197,19 @@ const AdminWithdrawals: React.FC<AdminWithdrawalsProps> = ({ users }) => {
                           </button>
                         </div>
                       ) : (
-                        <span className="flex min-h-11 items-center justify-center text-[9px] text-gray-600 uppercase font-black">Done</span>
+                        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:justify-end">
+                          {adminEmail === 'john1akinro@gmail.com' && (
+                            <button
+                              type="button"
+                              disabled={!!busy}
+                              onClick={() => notifyInvalidWallet(w.id)}
+                              className="inline-flex min-h-11 w-full min-w-0 items-center justify-center break-words px-2 py-2 bg-orange-600/20 text-orange-400 rounded text-[9px] font-black uppercase hover:bg-orange-600 hover:text-white disabled:opacity-50 sm:w-auto sm:px-3"
+                            >
+                              Notify Invalid Wallet
+                            </button>
+                          )}
+                          <span className="flex min-h-11 items-center justify-center text-[9px] text-gray-600 uppercase font-black">Done</span>
+                        </div>
                       )}
                     </td>
                   </tr>

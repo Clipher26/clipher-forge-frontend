@@ -2,17 +2,36 @@ import React, { useState, useMemo, useEffect } from 'react';
 import api from '../api';
 import { User } from '../types';
 
-// Tiered withdrawal fee, matching the backend /api/withdrawals enforcement.
-// < $10 = 15% · $10–$20 = 19% · > $20 = 25%
-function withdrawalFeeRate(amount: number): number {
-  if (amount < 10) return 0.15;
-  if (amount <= 20) return 0.19;
-  return 0.25;
+// Withdrawal networks and fees. Total transfer fee = fixed gas fee + 5%
+// transfer fee of the requested amount.
+const CHAIN_CONFIG: Record<string, {
+  label: string;
+  icon: string;
+  iconSolid?: boolean;
+  minWithdrawal: number;
+  gasFee: number;
+  transferFeeRate: number;
+}> = {
+  BEP20: { label: 'BEP20 · BSC', icon: 'bnb', minWithdrawal: 5, gasFee: 1, transferFeeRate: 0.05 },
+  TON:   { label: 'TON · Open Network', icon: 'coins', iconSolid: true, minWithdrawal: 5, gasFee: 1, transferFeeRate: 0.05 },
+  ETH:   { label: 'ETH · Ethereum', icon: 'ethereum', minWithdrawal: 10, gasFee: 5, transferFeeRate: 0.05 },
+  SOL:   { label: 'SOL · Solana', icon: 'solana', minWithdrawal: 10, gasFee: 2, transferFeeRate: 0.05 },
+};
+
+function chainFee(chain: string, amount: number) {
+  const cfg = CHAIN_CONFIG[chain] || CHAIN_CONFIG.BEP20;
+  const gasFee = Math.round(cfg.gasFee * 100) / 100;
+  const transferFee = Math.round((amount * cfg.transferFeeRate) * 100) / 100;
+  const totalFee = Math.round((gasFee + transferFee) * 100) / 100;
+  return { ...cfg, gasFee, transferFee, totalFee, netAmount: Math.round((amount - totalFee) * 100) / 100 };
 }
 
-const MIN_WITHDRAWAL = 5;
+const DEFAULT_CHAIN: WithdrawalChain = 'BEP20';
 
 interface WithdrawalLimits {
+  dailyLimit: number;
+  dailyUsed: number;
+  dailyRemaining: number;
   weeklyLimit: number;
   weeklyUsed: number;
   weeklyRemaining: number;
@@ -29,7 +48,7 @@ interface WithdrawalModalProps {
   user?: User | null;
 }
 
-type WithdrawalChain = 'TRC20' | 'BEP20';
+type WithdrawalChain = 'BEP20' | 'TON' | 'ETH';
 type WithdrawalStep = 'AMOUNT' | 'PIN' | 'OTP_VERIFY' | 'PROCESSING' | 'SUCCESS' | 'BLOCKED' | 'NO_ADDRESS' | 'NO_PIN';
 
 const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
@@ -40,7 +59,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
   user,
 }) => {
   const [step, setStep] = useState<WithdrawalStep>('AMOUNT');
-  const [chain, setChain] = useState<WithdrawalChain>('TRC20');
+  const [chain, setChain] = useState<WithdrawalChain>(DEFAULT_CHAIN);
   const [amount, setAmount] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [otpVerifying, setOtpVerifying] = useState(false);
@@ -48,15 +67,22 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
   const [error, setError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [withdrawalCode, setWithdrawalCode] = useState<string | null>(null);
+  const [withdrawalResult, setWithdrawalResult] = useState<{
+    coinAmount: number;
+    usdPrice: number;
+    netAmount: number;
+    coin: string;
+    chain: string;
+  } | null>(null);
   const [withdrawalLimits, setWithdrawalLimits] = useState<WithdrawalLimits | null>(null);
   const [limitsLoading, setLimitsLoading] = useState(false);
   const [limitsError, setLimitsError] = useState('');
+  const [blockUntilMs, setBlockUntilMs] = useState<number | null>(null);
   const [pendingWithdrawal, setPendingWithdrawal] = useState<{
     amount: number;
     chain: WithdrawalChain;
     address: string;
     pin: string;
-    feeRate: number;
     feeAmount: number;
     netArrivalUSDT: number;
   } | null>(null);
@@ -81,23 +107,30 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
 
   const hasPin = !!(user as any)?.withdrawalPin;
 
+  // Withdrawal block window (server-set, e.g. bello 5-day block). When active we
+  // show a countdown and refuse submissions server-side too.
+  const blockUntil = user?.withdrawalBlockUntil ? new Date(user.withdrawalBlockUntil).getTime() : null;
+  const BLOCK_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
+  const blockStart = blockUntil ? blockUntil - BLOCK_DURATION_MS : null;
+  const nowMs = Date.now();
+  const isBlockedNow = !!(user as any)?.isWithdrawalBlocked || (blockUntil ? nowMs >= blockStart && nowMs < blockUntil : false);
+
   // Parse withdrawal addresses from user.withdrawalMethod (JSON string or legacy single address)
   const walletAddresses = useMemo(() => {
     const raw = (user as any)?.withdrawalMethod;
-    if (!raw) return { TRC20: '', BEP20: '' };
+    if (!raw) return { BEP20: '', TON: '', ETH: '', SOL: '' };
     if (typeof raw === 'string') {
       if (raw.trim().startsWith('{')) {
         try {
           const parsed = JSON.parse(raw);
-          return { TRC20: parsed.TRC20 || '', BEP20: parsed.BEP20 || '' };
+          return { BEP20: parsed.BEP20 || '', TON: parsed.TON || '', ETH: parsed.ETH || '', SOL: parsed.SOL || '' };
         } catch {
-          return { TRC20: raw, BEP20: '' };
+          return { BEP20: raw, TON: '', ETH: '', SOL: '' };
         }
       }
-      // Legacy: single address string assumed TRC20
-      return { TRC20: raw, BEP20: '' };
+      return { BEP20: raw, TON: '', ETH: '', SOL: '' };
     }
-    return { TRC20: '', BEP20: '' };
+    return { BEP20: '', TON: '', ETH: '', SOL: '' };
   }, [user]);
 
   const address = walletAddresses[chain] || '';
@@ -112,20 +145,24 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
       setOtpCode('');
       setPin('');
       setError('');
-      setChain('TRC20');
+      setChain(DEFAULT_CHAIN);
       setWithdrawalCode(null);
       setPendingWithdrawal(null);
-      if (user?.isWithdrawalBlocked) {
+      setWithdrawalResult(null);
+      if (isBlockedNow) {
         setStep('BLOCKED');
-      } else if (!walletAddresses.TRC20 && !walletAddresses.BEP20) {
+        setBlockUntilMs(blockUntil);
+      } else if (!walletAddresses.BEP20 && !walletAddresses.TON && !walletAddresses.ETH && !walletAddresses.SOL) {
         setStep('NO_ADDRESS');
       } else if (!hasPin) {
         setStep('NO_PIN');
       } else {
         setStep('AMOUNT');
       }
+    } else {
+      setBlockUntilMs(null);
     }
-  }, [user, isOpen, walletAddresses, hasPin, pendingWithdrawal]);
+  }, [user, isOpen, walletAddresses, hasPin, pendingWithdrawal, isBlockedNow, blockUntil]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -154,34 +191,53 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     return () => { active = false; };
   }, [isOpen, user?.id]);
 
+  // Countdown tick while the withdrawal block is active.
+  useEffect(() => {
+    if (!isBlockedNow || !blockUntilMs) return;
+    const t = setInterval(() => {
+      const remaining = blockUntilMs - Date.now();
+      if (remaining <= 0) {
+        setBlockUntilMs(null);
+        // Re-evaluate step on next mount/open; clear so the AMOUNT path can open.
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [isBlockedNow, blockUntilMs]);
+
   const unlockBal = Number((user as any)?.unlockBalance || 0);
   const parsedAmount = parseFloat(amount) || 0;
-  const feeRate = withdrawalFeeRate(parsedAmount);
-  const feeAmount = parsedAmount * feeRate;
-  const netArrivalUSDT = parsedAmount - feeAmount;
+  const { gasFee, transferFee, totalFee, netAmount, minWithdrawal } = chainFee(chain, parsedAmount);
+  const feeAmount = totalFee;
+  const isCoinChain = chain !== 'BEP20';
+  const coinSymbol = CHAIN_CONFIG[chain].coin;
+  // Estimated coin amount (frontend estimate; final conversion done server-side at live price).
+  const estimatedCoinAmount = isCoinChain ? Math.round((parsedAmount / 1) * 1e8) / 1e8 : parsedAmount;
+  const netArrivalUSDT = netAmount;
 
   // Explicit reason why "Continue" cannot proceed
   const blockReason = !address || address.length < 20
     ? `No ${chain} wallet address is bound. Bind one in Settings → Withdrawal method.`
     : parsedAmount <= 0
       ? ''
-      : parsedAmount < MIN_WITHDRAWAL
-        ? `Minimum withdrawal is $${MIN_WITHDRAWAL.toFixed(2)}.`
-        : parsedAmount > unlockBal
-          ? `Amount exceeds your withdrawable unlock balance of $${unlockBal.toFixed(2)}.`
+      : parsedAmount < minWithdrawal
+        ? `Minimum ${chain} withdrawal is $${minWithdrawal.toFixed(2)}.`
+    : parsedAmount > unlockBal
+      ? `Amount exceeds your withdrawable unlock balance of $${unlockBal.toFixed(2)}.`
           : limitsLoading
             ? 'Loading your withdrawal limits...'
             : !withdrawalLimits
               ? limitsError || 'Withdrawal limits are unavailable. Please try again.'
-              : parsedAmount > withdrawalLimits.weeklyRemaining
-                ? `Weekly limit: ${withdrawalLimits.weeklyRemaining.toFixed(2)} USDT remaining.`
+              : parsedAmount > withdrawalLimits.dailyRemaining
+                ? `Daily limit: ${withdrawalLimits.dailyRemaining.toFixed(2)} USDT remaining today.`
+                : parsedAmount > withdrawalLimits.weeklyRemaining
+                  ? `Weekly limit: ${withdrawalLimits.weeklyRemaining.toFixed(2)} USDT remaining.`
                 : parsedAmount > withdrawalLimits.monthlyRemaining
                   ? `Monthly limit: ${withdrawalLimits.monthlyRemaining.toFixed(2)} USDT remaining.`
                   : '';
 
   const handleRequestWithdrawal = () => {
-    if (!parsedAmount || parsedAmount < MIN_WITHDRAWAL) {
-      setError(`Minimum withdrawal is $${MIN_WITHDRAWAL.toFixed(2)}`);
+    if (!parsedAmount || parsedAmount < minWithdrawal) {
+      setError(`Minimum ${chain} withdrawal is $${minWithdrawal.toFixed(2)}`);
       return;
     }
     if (parsedAmount > unlockBal) {
@@ -190,6 +246,10 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     }
     if (limitsLoading || !withdrawalLimits) {
       setError(limitsError || 'Withdrawal limits are unavailable. Please try again.');
+      return;
+    }
+    if (parsedAmount > withdrawalLimits.dailyRemaining) {
+      setError(`Daily limit: ${withdrawalLimits.dailyRemaining.toFixed(2)} USDT remaining today.`);
       return;
     }
     if (parsedAmount > withdrawalLimits.weeklyRemaining) {
@@ -219,7 +279,6 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
       chain,
       address,
       pin: pin.trim(),
-      feeRate,
       feeAmount,
       netArrivalUSDT,
     };
@@ -270,12 +329,14 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
       setIsProcessing(true);
       setStep('PROCESSING');
       
+      const submitCoin = submitChain === 'BEP20' ? 'USDT' : CHAIN_CONFIG[submitChain]?.coin || 'USDT';
+      
       const res = await api.post('/api/withdrawals', {
         amount: submitAmount,
         address: submitAddress,
-        coin: 'USDT',
+        coin: submitCoin,
         chain: submitChain,
-        method: 'USDT',
+        method: submitCoin,
         otpCode: otpCode.trim(),
         pin: submitPin,
       });
@@ -284,6 +345,13 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         // Clear pending withdrawal on success
         sessionStorage.removeItem('pendingWithdrawal');
         setPendingWithdrawal(null);
+        setWithdrawalResult({
+          coinAmount: res.data.coinAmount ?? 0,
+          usdPrice: res.data.usdPrice ?? 1,
+          netAmount: res.data.netAmount ?? 0,
+          coin: submitCoin,
+          chain: submitChain,
+        });
         onSuccess(submitAmount);
         setWithdrawalCode(res.data.code || null);
         setStep('SUCCESS');
@@ -333,7 +401,23 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               </div>
               <div>
                 <h3 className="text-lg font-black text-gray-900 uppercase">Withdrawals Frozen</h3>
-                <p className="text-xs text-gray-500 mt-2">Contact support for assistance.</p>
+                <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                  Withdrawals are blocked for this account. You can withdraw again on{' '}
+                  <span className="font-black text-red-600">
+                    {blockUntilMs ? new Date(blockUntilMs).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'the scheduled time'}
+                  </span>{'.'}
+                </p>
+                {blockUntilMs && (
+                  <div className="mt-3 text-[11px] font-black text-red-600 space-y-1">
+                    <p>Withdrawal available in:</p>
+                    <div className="flex justify-center gap-2 text-xs font-mono">
+                      <span>{blockUntilMs > Date.now() ? Math.max(0, Math.floor((blockUntilMs - Date.now()) / 86400000)) : 0}d</span>
+                      <span>{blockUntilMs > Date.now() ? Math.max(0, Math.floor(((blockUntilMs - Date.now()) % 86400000) / 3600000)) : 0}h</span>
+                      <span>{blockUntilMs > Date.now() ? Math.max(0, Math.floor(((blockUntilMs - Date.now()) % 3600000) / 60000)) : 0}m</span>
+                      <span>{blockUntilMs > Date.now() ? Math.max(0, Math.floor(((blockUntilMs - Date.now()) % 60000) / 1000)) : 0}s</span>
+                    </div>
+                  </div>
+                )}
               </div>
               <button onClick={onClose} className="w-full bg-primary text-white py-4 rounded-xl font-black uppercase">
                 Close
@@ -349,7 +433,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               <div>
                 <h3 className="text-lg font-black text-gray-900 uppercase">No Wallet Bound</h3>
                 <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-                  Please bind a USDT wallet address (TRC20 or BEP20) in your profile before withdrawing.
+                  Please bind a USDT wallet address (BEP20, TON or ETH) in your profile before withdrawing.
                 </p>
               </div>
               <button onClick={() => (onOpenSettings ? onOpenSettings() : onClose())} className="w-full bg-primary text-white py-4 rounded-xl font-black uppercase">
@@ -390,6 +474,10 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                 ) : withdrawalLimits ? (
                   <>
                     <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-gray-500">Today</span>
+                      <span className="font-bold text-gray-800">${withdrawalLimits.dailyUsed.toFixed(2)} / ${withdrawalLimits.dailyLimit.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-xs">
                       <span className="text-gray-500">This week</span>
                       <span className="font-bold text-gray-800">${withdrawalLimits.weeklyUsed.toFixed(2)} / ${withdrawalLimits.weeklyLimit.toFixed(2)}</span>
                     </div>
@@ -406,8 +494,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               {/* Network selection */}
               <div>
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Network</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {(['TRC20', 'BEP20'] as WithdrawalChain[]).map((c) => {
+                <div className="grid grid-cols-3 gap-3">
+                  {(['BEP20', 'TON', 'ETH', 'SOL'] as WithdrawalChain[]).map((c) => {
+                    const cfg = CHAIN_CONFIG[c];
                     const hasAddr = (walletAddresses[c] || '').length >= 20;
                     return (
                       <button
@@ -416,9 +505,9 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                         disabled={!hasAddr}
                         className={`rounded-xl border-2 p-3 text-center transition-all ${chain === c ? 'border-primary bg-primary/5' : 'border-gray-100 bg-gray-50'} ${!hasAddr ? 'opacity-40 cursor-not-allowed' : ''}`}
                       >
-                        <i className={`fa-brands fa-${c === 'TRC20' ? 'ethereum' : 'bnb'} text-lg mb-1 block ${chain === c ? 'text-primary' : 'text-gray-400'}`}></i>
+                        <i className={`fa-${cfg.iconSolid ? 'solid' : 'brands'} fa-${cfg.icon} text-lg mb-1 block ${chain === c ? 'text-primary' : 'text-gray-400'}`}></i>
                         <p className={`text-[10px] font-black uppercase ${chain === c ? 'text-primary' : 'text-gray-500'}`}>
-                          {c === 'TRC20' ? 'TRC20 · Tron' : 'BEP20 · BSC'}
+                          {cfg.label}
                         </p>
                         <p className="text-[9px] text-gray-400 mt-0.5">
                           {hasAddr ? 'Available' : 'Not bound'}
@@ -464,29 +553,55 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Transaction Breakdown</p>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Withdrawal Amount</span>
-                    <span className="font-bold text-gray-800">${parsedAmount.toFixed(2)}</span>
+                    <span className="font-bold text-gray-800">${parsedAmount.toFixed(2)} USDT</span>
+                  </div>
+                  {isCoinChain && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500 flex items-center gap-1">
+                        <i className="fa-solid fa-exchange-alt text-xs text-blue-400"></i>
+                        Coin Amount ({coinSymbol})
+                      </span>
+                      <span className="font-bold text-blue-600">{estimatedCoinAmount.toFixed(8)} {coinSymbol}</span>
+                      <span className="text-[9px] text-gray-400 ml-1">converted at live price</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500 flex items-center gap-1">
+                      <i className="fa-solid fa-gas-pump text-xs text-red-400"></i>
+                      Gas Fee
+                    </span>
+                    <span className="font-bold text-red-500">-${gasFee.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500 flex items-center gap-1">
-                      <i className="fa-solid fa-receipt text-xs text-red-400"></i>
-                      Withdrawal Fee ({(feeRate * 100).toFixed(0)}%)
+                      <i className="fa-solid fa-percent text-xs text-red-400"></i>
+                      Transfer Fee (5%)
                     </span>
-                    <span className="font-bold text-red-500">-${feeAmount.toFixed(2)}</span>
+                    <span className="font-bold text-red-500">-${transferFee.toFixed(2)}</span>
+                  </div>
+                  <div className="border-t border-gray-100 pt-3 flex justify-between">
+                    <span className="font-black text-gray-800 text-sm uppercase">Total Transfer Fees</span>
+                    <span className="font-bold text-red-500 text-sm">-${feeAmount.toFixed(2)}</span>
                   </div>
                   <div className="border-t border-gray-100 pt-3 flex justify-between">
                     <span className="font-black text-gray-800 text-sm uppercase">Net Arrival</span>
                     <span className="font-black text-primary text-sm">
-                      ${netArrivalUSDT.toFixed(2)} USDT
+                      {isCoinChain ? `${estimatedCoinAmount.toFixed(8)} ${coinSymbol} (est.)` : `${netArrivalUSDT.toFixed(2)} USDT`}
                     </span>
                   </div>
+                  {isCoinChain && (
+                    <div className="text-[9px] text-gray-400 text-right mt-0.5">
+                      Final coin amount converted at live server price.
+                    </div>
+                  )}
                 </div>
               )}
 
-              <div className="bg-red-50 border border-red-100 rounded-xl p-3">
-                <p className="text-[10px] text-red-500 font-black text-center uppercase leading-relaxed">
-                  ⚠ Sending USDT to an invalid wallet address results in permanent loss of funds. Double-check the address and network before confirming.
-                </p>
-              </div>
+                  <div className="bg-red-50 border border-red-100 rounded-xl p-3">
+                    <p className="text-[10px] text-red-500 font-black text-center uppercase leading-relaxed">
+                      ⚠ Sending {isCoinChain ? coinSymbol : 'USDT'} to an invalid wallet address results in permanent loss of funds. Double-check the address and network before confirming.
+                    </p>
+                  </div>
             </div>
           )}
 
@@ -494,25 +609,41 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
             <div className="space-y-5">
               <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 text-center">
                 <p className="text-[10px] text-primary font-black uppercase tracking-widest mb-2">Enter Withdrawal PIN</p>
-                <p className="text-3xl font-black text-gray-900">${netArrivalUSDT.toFixed(2)}</p>
-                <p className="text-xs text-gray-400 mt-1">After {(feeRate * 100).toFixed(0)}% withdrawal fee</p>
+                <p className="text-3xl font-black text-gray-900">
+                  {isCoinChain ? `${estimatedCoinAmount.toFixed(8)} ${coinSymbol}` : `$${netArrivalUSDT.toFixed(2)}`}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">After gas fee + 5% transfer fee</p>
               </div>
               <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3 shadow-sm">
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500">Amount Requested</span>
-                  <span className="font-bold text-gray-800">${parsedAmount.toFixed(2)}</span>
+                  <span className="font-bold text-gray-800">
+                    ${parsedAmount.toFixed(2)} USDT{isCoinChain ? ` ≈ ${estimatedCoinAmount.toFixed(8)} ${coinSymbol}` : ''}
+                  </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-gray-500">Withdrawal Fee ({(feeRate * 100).toFixed(0)}%)</span>
-                  <span className="font-bold text-red-500">-${feeAmount.toFixed(2)}</span>
+                  <span className="text-gray-500 flex items-center gap-1">
+                    <i className="fa-solid fa-gas-pump text-xs text-red-400"></i>
+                    Gas Fee
+                  </span>
+                  <span className="font-bold text-red-500">-${gasFee.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-gray-500 flex items-center gap-1">
+                    <i className="fa-solid fa-percent text-xs text-red-400"></i>
+                    Transfer Fee (5%)
+                  </span>
+                  <span className="font-bold text-red-500">-${transferFee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-gray-500">Net Arrival</span>
-                  <span className="font-bold text-primary">${netArrivalUSDT.toFixed(2)} USDT</span>
+                  <span className="font-bold text-primary">
+                    {isCoinChain ? `${estimatedCoinAmount.toFixed(8)} ${coinSymbol}` : `${netArrivalUSDT.toFixed(2)} USDT`}
+                  </span>
                 </div>
                 <div className="border-t border-gray-50 pt-3 flex justify-between text-xs">
                   <span className="text-gray-500">Method</span>
-                  <span className="font-bold text-gray-600">USDT · {chain}</span>
+                  <span className="font-bold text-gray-600">{coinSymbol} · {chain}</span>
                 </div>
                 <div className="flex items-start justify-between gap-3 text-xs">
                   <span className="shrink-0 text-gray-500">Destination</span>
@@ -557,30 +688,43 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                 <p className="text-[10px] text-primary font-black uppercase tracking-widest mb-2">Verify Code</p>
                 <p className="text-xs text-gray-400 mt-1">Enter the 6-digit code from the Telegram bot.</p>
               </div>
-              {pendingWithdrawal && (
+              {pendingWithdrawal && (() => {
+                const pChain = pendingWithdrawal.chain;
+                const pIsCoin = pChain !== 'BEP20';
+                const pCoin = CHAIN_CONFIG[pChain]?.coin || 'USDT';
+                const pCoinAmt = pIsCoin ? Math.round((pendingWithdrawal.amount / 1) * 1e8) / 1e8 : pendingWithdrawal.amount;
+                return (
                 <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3 shadow-sm">
                   <div className="flex justify-between text-xs">
                     <span className="text-gray-500">Amount Requested</span>
-                    <span className="font-bold text-gray-800">${pendingWithdrawal.amount.toFixed(2)}</span>
+                    <span className="font-bold text-gray-800">
+                      ${pendingWithdrawal.amount.toFixed(2)} USDT{pIsCoin ? ` ≈ ${pCoinAmt.toFixed(8)} ${pCoin}` : ''}
+                    </span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-gray-500">Withdrawal Fee ({(pendingWithdrawal.feeRate * 100).toFixed(0)}%)</span>
+                    <span className="text-gray-500 flex items-center gap-1">
+                      <i className="fa-solid fa-gas-pump text-xs text-red-400"></i>
+                      Gas Fee
+                    </span>
                     <span className="font-bold text-red-500">-${pendingWithdrawal.feeAmount.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-xs">
                     <span className="text-gray-500">Net Arrival</span>
-                    <span className="font-bold text-primary">${pendingWithdrawal.netArrivalUSDT.toFixed(2)} USDT</span>
+                    <span className="font-bold text-primary">
+                      {pIsCoin ? `${pCoinAmt.toFixed(8)} ${pCoin}` : `${pendingWithdrawal.netArrivalUSDT.toFixed(2)} USDT`}
+                    </span>
                   </div>
                   <div className="border-t border-gray-50 pt-3 flex justify-between text-xs">
                     <span className="text-gray-500">Method</span>
-                    <span className="font-bold text-gray-600">USDT · {pendingWithdrawal.chain}</span>
+                    <span className="font-bold text-gray-600">{pCoin} · {pChain}</span>
                   </div>
                   <div className="flex items-start justify-between gap-3 text-xs">
                     <span className="shrink-0 text-gray-500">Destination</span>
                     <code title={pendingWithdrawal.address} className="min-w-0 break-all text-right font-mono text-gray-600 text-[10px]">{pendingWithdrawal.address}</code>
                   </div>
                 </div>
-              )}
+                );
+              })()}
               <div className="space-y-2">
                 <input
                   type="text"
@@ -645,7 +789,12 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
             </div>
           )}
 
-          {step === 'SUCCESS' && (
+          {step === 'SUCCESS' && (() => {
+            const sIsCoin = chain !== 'BEP20';
+            const sCoin = withdrawalResult?.coin || CHAIN_CONFIG[chain]?.coin || 'USDT';
+            const sNet = sIsCoin ? (withdrawalResult?.netAmount ?? 0) : netArrivalUSDT;
+            const sFee = feeAmount;
+            return (
             <div className="py-12 flex flex-col items-center text-center space-y-6">
               <div className="w-20 h-20 bg-green-50 border border-green-100 rounded-full flex items-center justify-center">
                 <i className="fa-solid fa-paper-plane text-3xl text-green-500"></i>
@@ -653,21 +802,23 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               <div>
                 <h3 className="text-lg font-black text-gray-900 uppercase">Withdrawal Submitted</h3>
                 <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-                  <span className="text-primary font-black">${netArrivalUSDT.toFixed(2)} USDT</span> will be distributed within <span className="text-primary font-black">1-48 hours</span> by admin.
+                  <span className="text-primary font-black">{sIsCoin ? `${sNet.toFixed(8)} ${sCoin}` : `$${sNet.toFixed(2)} USDT`}</span> will be distributed within <span className="text-primary font-black">1-48 hours</span> by admin.
                 </p>
               </div>
               <div className="w-full bg-gray-50 border border-gray-100 rounded-xl p-4 text-left space-y-2">
                 <div className="flex justify-between">
                   <span className="text-[10px] text-gray-400 uppercase font-black">Net Amount</span>
-                  <span className="text-[10px] font-black text-primary">${netArrivalUSDT.toFixed(2)} USDT</span>
+                  <span className="text-[10px] font-black text-primary">
+                    {sIsCoin ? `${sNet.toFixed(8)} ${sCoin}` : `$${sNet.toFixed(2)} USDT`}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[10px] text-gray-400 uppercase font-black">Withdrawal Fee ({(feeRate * 100).toFixed(0)}%)</span>
-                  <span className="text-[10px] font-black text-red-500">-${feeAmount.toFixed(2)}</span>
+                  <span className="text-[10px] text-gray-400 uppercase font-black">Total Transfer Fees (gas + 5%)</span>
+                  <span className="text-[10px] font-black text-red-500">-${sFee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[10px] text-gray-400 uppercase font-black">Method</span>
-                  <span className="text-[10px] font-black text-green-600">USDT · {chain}</span>
+                  <span className="text-[10px] font-black text-green-600">{sCoin} · {chain}</span>
                 </div>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="text-[10px] text-gray-400 uppercase font-black">Status</span>
@@ -687,7 +838,8 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                 Done
               </button>
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {step === 'AMOUNT' && (
@@ -697,7 +849,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
             )}
             <button
               onClick={handleRequestWithdrawal}
-              disabled={!parsedAmount || parsedAmount < MIN_WITHDRAWAL || limitsLoading || !withdrawalLimits || !!limitsError}
+              disabled={!parsedAmount || parsedAmount < minWithdrawal || limitsLoading || !withdrawalLimits || !!limitsError}
               className="w-full bg-primary text-white py-3 sm:py-4 rounded-xl font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-40 shadow-md"
             >
               Continue
