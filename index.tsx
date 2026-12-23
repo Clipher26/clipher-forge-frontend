@@ -6,6 +6,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { enableScreenshotProtection } from './screenshotProtection';
+
+enableScreenshotProtection();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
