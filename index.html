@@ -9,8 +9,20 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/manifest.json" />
     <title>Clipher Forge Global | Global Digital Asset Exchange</title>
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
+    <link id="app-favicon" rel="icon" type="image/png" href="/logo.png" />
+    <link id="app-apple-touch-icon" rel="apple-touch-icon" href="/logo.png" />
+    <script>
+      (function () {
+        var start = new Date(2026, 11, 25, 0, 0, 0, 0);
+        var end = new Date(2027, 0, 7, 0, 0, 0, 0);
+        var now = new Date();
+        var src = (now >= start && now < end) ? '/logo-festive.png' : '/logo.png';
+        var icon = document.getElementById('app-favicon');
+        if (icon) icon.href = src;
+        var touch = document.getElementById('app-apple-touch-icon');
+        if (touch) touch.href = src;
+      })();
+    </script>
     <link rel="stylesheet" href="/index.css" />
     <script src="https://js.hcaptcha.com/1/api.js?render=explicit" async defer></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6472524950061761" crossorigin="anonymous"></script>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import api from './api';
+import { getLogoSrc } from './festiveLogo';
 import { getSupabase } from './supabase';
 import { TickerData, User, TransactionRecord, TradeRecord, TradeSubmissionResult, SignalRecord } from './types';
 import PrivacyPolicy from './components/PrivacyPolicy';
@@ -69,7 +70,7 @@ const HomePage: React.FC<{
 
       <div className="flex-1 animate-in fade-in duration-300">
         <div className="bg-white px-4 py-6 border-b border-gray-100 flex items-center justify-center gap-3 sm:gap-5">
-          <div className="relative w-14 h-14 shrink-0 sm:w-16 sm:h-16"><img src="/logo.png" alt="Clipher Forge Exchange" className="w-full h-full object-contain" /></div>
+          <div className="relative w-14 h-14 shrink-0 sm:w-16 sm:h-16"><img src={getLogoSrc()} alt="Clipher Forge Exchange" className="w-full h-full object-contain" /></div>
           <div className="flex min-w-0 flex-col">
             <h1 className="text-[clamp(1.35rem,7vw,1.875rem)] font-black text-gray-900 tracking-tighter italic leading-[0.95] break-words">CLIPHER FORGE</h1>
             <p className="text-[9px] sm:text-[10px] font-black text-primary uppercase tracking-[0.3em] sm:tracking-[0.5em] mt-1.5 opacity-90">GLOBAL EXCHANGE</p>

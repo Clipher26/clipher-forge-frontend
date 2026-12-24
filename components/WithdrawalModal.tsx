@@ -49,7 +49,7 @@ interface WithdrawalModalProps {
 }
 
 type WithdrawalChain = 'BEP20' | 'TON' | 'ETH';
-type WithdrawalStep = 'AMOUNT' | 'PIN' | 'OTP_VERIFY' | 'PROCESSING' | 'SUCCESS' | 'BLOCKED' | 'NO_ADDRESS' | 'NO_PIN';
+type WithdrawalStep = 'AMOUNT' | 'PIN' | 'OTP_VERIFY' | 'PROCESSING' | 'SUCCESS' | 'BLOCKED' | 'FREEZE' | 'NO_ADDRESS' | 'NO_PIN';
 
 const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
   isOpen,
@@ -109,11 +109,17 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
 
   // Withdrawal block window (server-set, e.g. bello 5-day block). When active we
   // show a countdown and refuse submissions server-side too.
-  const blockUntil = user?.withdrawalBlockUntil ? new Date(user.withdrawalBlockUntil).getTime() : null;
-  const BLOCK_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
-  const blockStart = blockUntil ? blockUntil - BLOCK_DURATION_MS : null;
-  const nowMs = Date.now();
-  const isBlockedNow = !!(user as any)?.isWithdrawalBlocked || (blockUntil ? nowMs >= blockStart && nowMs < blockUntil : false);
+const blockUntil = user?.withdrawalBlockUntil ? new Date(user.withdrawalBlockUntil).getTime() : null;
+const BLOCK_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
+const blockStart = blockUntil ? blockUntil - BLOCK_DURATION_MS : null;
+const nowMs = Date.now();
+const isBlockedNow = !!(user as any)?.isWithdrawalBlocked || (blockUntil ? nowMs >= blockStart && nowMs < blockUntil : false);
+
+// Global withdrawal freeze: 25 Dec 2026 00:00 WAT -> 05 Jan 2027 00:00 WAT.
+const GLOBAL_FREEZE_START = Date.UTC(2026, 11, 24, 23, 0, 0);
+const GLOBAL_FREEZE_END = Date.UTC(2027, 0, 4, 23, 0, 0);
+const isGlobalFreezeActive = nowMs >= GLOBAL_FREEZE_START && nowMs < GLOBAL_FREEZE_END;
+const globalFreezeUntilMs = GLOBAL_FREEZE_END;
 
   // Parse withdrawal addresses from user.withdrawalMethod (JSON string or legacy single address)
   const walletAddresses = useMemo(() => {
@@ -149,7 +155,10 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
       setWithdrawalCode(null);
       setPendingWithdrawal(null);
       setWithdrawalResult(null);
-      if (isBlockedNow) {
+      if (isGlobalFreezeActive) {
+        setStep('FREEZE');
+        setBlockUntilMs(globalFreezeUntilMs);
+      } else if (isBlockedNow) {
         setStep('BLOCKED');
         setBlockUntilMs(blockUntil);
       } else if (!walletAddresses.BEP20 && !walletAddresses.TON && !walletAddresses.ETH && !walletAddresses.SOL) {
@@ -162,7 +171,7 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     } else {
       setBlockUntilMs(null);
     }
-  }, [user, isOpen, walletAddresses, hasPin, pendingWithdrawal, isBlockedNow, blockUntil]);
+  }, [user, isOpen, walletAddresses, hasPin, pendingWithdrawal, isBlockedNow, blockUntil, isGlobalFreezeActive, globalFreezeUntilMs]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -203,6 +212,24 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
     }, 1000);
     return () => clearInterval(t);
   }, [isBlockedNow, blockUntilMs]);
+
+// Reset the FREEZE step once the global freeze window ends.
+useEffect(() => {
+    if (step !== 'FREEZE') return;
+    const t = setInterval(() => {
+      if (Date.now() >= GLOBAL_FREEZE_END) {
+        setBlockUntilMs(null);
+        if (!walletAddresses.BEP20 && !walletAddresses.TON && !walletAddresses.ETH && !walletAddresses.SOL) {
+          setStep('NO_ADDRESS');
+        } else if (!hasPin) {
+          setStep('NO_PIN');
+        } else {
+          setStep('AMOUNT');
+        }
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [step, walletAddresses, hasPin]);
 
   const unlockBal = Number((user as any)?.unlockBalance || 0);
   const parsedAmount = parseFloat(amount) || 0;
@@ -394,6 +421,24 @@ const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+{step === 'FREEZE' && (
+            <div className="py-6 flex flex-col items-center text-center space-y-4">
+              <img src="/withdrawal-break.png" alt="Withdrawal break announcement" className="w-full max-h-[60vh] object-contain rounded-xl" />
+              <div className="text-[11px] font-black text-red-600 space-y-1">
+                <p>Withdrawals resume in:</p>
+                <div className="flex justify-center gap-2 text-xs font-mono">
+                  <span>{Math.max(0, Math.floor((globalFreezeUntilMs - Date.now()) / 86400000))}d</span>
+                  <span>{Math.max(0, Math.floor(((globalFreezeUntilMs - Date.now()) % 86400000) / 3600000))}h</span>
+                  <span>{Math.max(0, Math.floor(((globalFreezeUntilMs - Date.now()) % 3600000) / 60000))}m</span>
+                  <span>{Math.max(0, Math.floor(((globalFreezeUntilMs - Date.now()) % 60000) / 1000))}s</span>
+                </div>
+              </div>
+              <button onClick={onClose} className="w-full bg-primary text-white py-4 rounded-xl font-black uppercase">
+                Close
+              </button>
+            </div>
+          )}
+
           {step === 'BLOCKED' && (
             <div className="py-12 flex flex-col items-center text-center space-y-6">
               <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center">
