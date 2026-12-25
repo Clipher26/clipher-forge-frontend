@@ -43,6 +43,7 @@ const HomePage: React.FC<{
   onLoginSuccess: (u: User) => void;
   onSignUpClick: () => void;
   onForgetPassword: () => void;
+  showTermsTab: boolean;
 }> = ({
   user,
   navigate,
@@ -54,6 +55,7 @@ const HomePage: React.FC<{
   onLoginSuccess,
   onSignUpClick,
   onForgetPassword,
+  showTermsTab,
 }) => {
   if (!user) {
     return (
@@ -455,6 +457,7 @@ const App: React.FC = () => {
               onLoginSuccess={handleLoginSuccess}
               onSignUpClick={() => navigate('/signup')}
               onForgetPassword={() => setIsServiceModalOpen(true)}
+              showTermsTab={showTermsTab}
             />
           } />
 
