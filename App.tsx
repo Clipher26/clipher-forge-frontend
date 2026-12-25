@@ -30,6 +30,7 @@ import NotificationsModal from './components/NotificationsModal';
 import SettingsModal from './components/SettingsModal';
 import PasswordModal from './components/PasswordModal';
 import DailyCheckInModal from './components/DailyCheckInModal';
+import TermsAcceptance from './components/TermsAcceptance';
 
 const HomePage: React.FC<{
   user: User | null;
@@ -147,7 +148,7 @@ const HomePage: React.FC<{
         </main>
       </div>
 
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] grid grid-cols-6 z-40" aria-label="Main navigation">
+      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] grid grid-cols-7 z-40" aria-label="Main navigation">
         {[
           { icon: 'fa-house-chimney', label: 'Home', href: '/', active: true },
           { icon: 'fa-users-viewfinder', label: 'Team', href: '/team' },
@@ -155,6 +156,7 @@ const HomePage: React.FC<{
           { icon: 'fa-wallet', label: 'Assets', href: '/assets' },
           { icon: 'fa-coins', label: 'Investment', href: '/investment' },
           { icon: 'fa-user-astronaut', label: 'Mine', href: '/mine' },
+            ...(showTermsTab ? [{ icon: 'fa-file-contract', label: 'Terms', href: '/terms' }] : []),
         ].map((btn, idx) => (
           <button key={idx} onClick={() => navigate(btn.href)} className={`flex min-w-0 min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 rounded-lg active:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary text-gray-400`}>
             <i className={`fa-solid ${btn.icon} text-base sm:text-lg`} aria-hidden="true"></i>
@@ -193,6 +195,12 @@ const App: React.FC = () => {
   const [isPasswordRecoveryOpen, setIsPasswordRecoveryOpen] = useState(false);
   const [isDailyCheckInOpen, setIsDailyCheckInOpen] = useState(false);
   const [policyView, setPolicyView] = useState<'none' | 'privacy' | 'refund'>('none');
+
+  const [termsAccepted, setTermsAccepted] = useState(() => {
+    try { return localStorage.getItem('cf_terms_accepted_v1') === '1'; } catch { return false; }
+  });
+  const showTermsTab = !termsAccepted;
+
 
   const [activeSignal, setActiveSignal] = useState<any>(null);
   const [signals, setSignalsState] = useState<SignalRecord[]>([]);
@@ -487,7 +495,10 @@ const App: React.FC = () => {
           } />
 
           <Route path="/mine" element={
-            <>{!user ? <Navigate to="/login" replace /> : <ProfileModal isOpen={true} onClose={() => navigate('/')} user={user} onSignOut={handleLogout} onNavigate={handleProfileNavigation} referCode={referCode} />}</>
+            <ProfileModal isOpen={true} onClose={() => navigate('/')} user={user} onSignOut={handleLogout} onNavigate={handleProfileNavigation} referCode={user?.invitationCode || ''} />
+          } />
+          <Route path="/terms" element={
+            <TermsAcceptance onComplete={() => { setTermsAccepted(true); try { localStorage.setItem('cf_terms_accepted_v1', '1'); } catch {} }} mainSiteUrl="https://clipherforgeexchange.com" />
           } />
 
           <Route path="/admin" element={
